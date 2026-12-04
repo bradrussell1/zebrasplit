@@ -22,7 +22,12 @@ const csp = [
   "upgrade-insecure-requests",
 ].join("; ");
 
+// includeSubDomains + preload: every zebrasplit.com host (apex, www, app) is HTTPS-only behind
+// Cloudflare. Once live, the apex is submitted to hstspreload.org so browsers never try HTTP.
+const hsts = { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" };
+
 const securityHeaders = [
+  hsts,
   { key: "Content-Security-Policy", value: csp },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
@@ -39,6 +44,7 @@ const nextConfig: NextConfig = {
     return [
       // /captcha sets its own, Cloudflare-only policy (app/captcha/route.ts)
       { source: "/((?!captcha$).*)", headers: securityHeaders },
+      { source: "/captcha", headers: [hsts] },
       { source: "/join/:code*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
       { source: "/design", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
       { source: "/admin/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
