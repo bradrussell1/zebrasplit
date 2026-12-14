@@ -29,18 +29,20 @@
 --
 -- Vocabulary: the pack says "payments", "profiles" and "inventory"; here those are
 -- settlements, users and user_cosmetics. paid_at is settlements.marked_at, the
--- moment the payer marked it (a confirmation with no mark sets both).
+-- moment the payer marked it (a confirmation with no mark sets both), and it is
+-- measured from settlements.planned_at, the close-out that payment was part of.
 -- ---------------------------------------------------------------------------
 
 -- ---------------------------------------------------------------------------
 -- 1. The facts the milestones need that were not being kept
 -- ---------------------------------------------------------------------------
 
--- Where an expense came from. Derived, not written: a row that points at a receipt,
--- or is split by item (which only a receipt can produce), came from a scan. Being a
--- generated column means no client and no RPC can claim it.
+-- Where an expense came from. Derived, not written: a row that points at a receipt
+-- came from a scan, and only the receipt flow (save_receipt_expense) can set that
+-- pointer. The split type is not evidence: save_expense takes whatever split_type it
+-- is sent. Being a generated column means no client and no RPC can claim it.
 alter table public.expenses add column if not exists source text
-  generated always as (case when receipt_id is not null or split_type = 'itemized' then 'receipt_scan' else 'manual' end) stored;
+  generated always as (case when receipt_id is not null then 'receipt_scan' else 'manual' end) stored;
 
 -- Saved while there was no connection, and when the phone says it was first tried.
 -- Reported by the app and written only by save_expense (there is no update policy on
@@ -51,12 +53,18 @@ alter table public.expenses add column if not exists client_created_at timestamp
 -- When the close-out stage started: the first time the settle-up plan was drawn.
 alter table public.trips add column if not exists close_out_at timestamptz;
 
+-- The close-out a payment belongs to. A late expense reopens a trip and the plan is
+-- drawn again, but payments already made survive that, so "paid within 24 hours of
+-- close-out" has to be measured from the plan the payment was part of, not from
+-- whichever plan the trip has now.
+alter table public.settlements add column if not exists planned_at timestamptz;
+
 -- The first dazzle a person ever joined, which is how they arrived.
 alter table public.users add column if not exists acquisition_trip_id uuid references public.trips (id) on delete set null;
 create index if not exists users_acquisition_trip on public.users (acquisition_trip_id) where acquisition_trip_id is not null;
 
--- Backfill the two that have a history. Neither statement changes a column any
--- existing trigger watches (trip status, names, done_at), so nothing is logged,
+-- Backfill the three that have a history. None of these statements changes a column
+-- any existing trigger watches (trip status, names, done_at), so nothing is logged,
 -- notified or reopened by them.
 update public.trips t
    set close_out_at = x.first_plan
@@ -65,6 +73,11 @@ update public.trips t
 -- a regenerated plan carries a later created_at than the close-out it replaced
 update public.trips set close_out_at = settled_at
  where settled_at is not null and (close_out_at is null or close_out_at > settled_at);
+
+update public.settlements s
+   set planned_at = least(s.created_at, coalesce(t.close_out_at, s.created_at))
+  from public.trips t
+ where t.id = s.trip_id and s.planned_at is null;
 
 update public.users u
    set acquisition_trip_id = x.trip_id
@@ -217,6 +230,19 @@ returns boolean language sql stable security definer set search_path = public, p
   end;
 $$;
 
+/**
+ * When this person's current Done was set, by the server's clock. done_at itself can be
+ * written by a trip's owner, their own included; the history row's timestamp cannot.
+ */
+create or replace function private.done_set_at(p_trip uuid, p_user uuid)
+returns timestamptz language sql stable security definer set search_path = public, private as $$
+  select coalesce(
+    (select h.at from public.expense_history h
+      where h.trip_id = p_trip and h.action = 'done.set' and h.after_json->>'user_id' = p_user::text
+      order by h.at desc, h.id desc limit 1),
+    (select m.done_at from public.trip_members m where m.trip_id = p_trip and m.user_id = p_user));
+$$;
+
 -- ---------------------------------------------------------------------------
 -- 5. Progress: one number per milestone, recomputed from the rows
 --
@@ -288,13 +314,18 @@ begin
      where me.user_id = p_user and me.removed_at is null and private.trip_qualifies(t.id)
        and (select count(*) from public.trip_members m join public.users u on u.id = m.user_id
              where m.trip_id = t.id and m.removed_at is null and u.deleted_at is null) >= 3
-       and (select max(coalesce(s.marked_at, s.confirmed_at)) from public.settlements s where s.trip_id = t.id) <= t.close_out_at + v_herd;
+       -- each payment against the plan it was part of
+       and not exists (select 1 from public.settlements s
+                        where s.trip_id = t.id
+                          and coalesce(s.marked_at, s.confirmed_at) > coalesce(s.planned_at, t.close_out_at) + v_herd);
   end if;
 
   -- ── mastery ──
   if p_only is null or 'itemized_splits_10' = any(p_only) then
+    -- a receipt, split by item: the receipt is what makes it one
     return query select 'itemized_splits_10'::text, count(*)::int
-      from public.expenses e where e.created_by = p_user and e.deleted_at is null and e.split_type = 'itemized';
+      from public.expenses e
+     where e.created_by = p_user and e.deleted_at is null and e.split_type = 'itemized' and e.source = 'receipt_scan';
   end if;
 
   if p_only is null or 'first_nights_split' = any(p_only) then
@@ -319,23 +350,26 @@ begin
   -- ── settling ──
   if p_only is null or 'first_in' = any(p_only) then
     -- on a trip of three or more where every stripe is now in, this person's own tap is
-    -- strictly the earliest. A tie is nobody's: a forced close-out stamps everyone at once.
+    -- strictly the earliest, by the server's record of when each Done was set. A tie is
+    -- nobody's: a forced close-out stamps everyone at once.
     return query select 'first_in'::text, count(*)::int
       from public.trip_members me
      where me.user_id = p_user and me.removed_at is null and me.done_at is not null
        and (select count(*) from public.trip_members m where m.trip_id = me.trip_id and m.removed_at is null) >= 3
        and not exists (select 1 from public.trip_members m where m.trip_id = me.trip_id and m.removed_at is null and m.done_at is null)
+       and private.tapped_done(me.trip_id, p_user, true)
        and not exists (select 1 from public.trip_members m
-                        where m.trip_id = me.trip_id and m.removed_at is null and m.user_id <> p_user and m.done_at <= me.done_at)
-       and private.tapped_done(me.trip_id, p_user, true);
+                        where m.trip_id = me.trip_id and m.removed_at is null and m.user_id <> p_user
+                          and private.done_set_at(m.trip_id, m.user_id) <= private.done_set_at(me.trip_id, p_user));
   end if;
 
   if p_only is null or 'first_quick_pay' = any(p_only) then
     -- Venmo, Cash App, PayPal or "Paid another way": whatever was recorded as paid
     return query select 'first_quick_pay'::text, count(*)::int
       from public.settlements s join public.trips t on t.id = s.trip_id
-     where s.from_user = p_user and s.status <> 'pending' and t.close_out_at is not null
-       and coalesce(s.marked_at, s.confirmed_at) <= t.close_out_at + v_quick;
+     where s.from_user = p_user and s.status <> 'pending'
+       -- measured from the plan this payment was part of, not the trip's latest one
+       and coalesce(s.marked_at, s.confirmed_at) <= coalesce(s.planned_at, t.close_out_at) + v_quick;
   end if;
 
   if p_only is null or 'quick_pay_streak_3' = any(p_only) then
@@ -345,14 +379,15 @@ begin
     return query
       with owed as (
         select t.id, t.close_out_at,
-               (select max(coalesce(s.marked_at, s.confirmed_at)) from public.settlements s
-                 where s.trip_id = t.id and s.from_user = p_user) as paid_at
+               not exists (select 1 from public.settlements s
+                            where s.trip_id = t.id and s.from_user = p_user
+                              and coalesce(s.marked_at, s.confirmed_at) > coalesce(s.planned_at, t.close_out_at) + v_quick) as fast
           from public.trip_members me
           join public.trips t on t.id = me.trip_id
          where me.user_id = p_user and me.removed_at is null and private.trip_qualifies(t.id)
            and exists (select 1 from public.settlements s where s.trip_id = t.id and s.from_user = p_user)
       ), ranked as (
-        select (o.paid_at <= o.close_out_at + v_quick) as fast,
+        select o.fast,
                row_number() over (order by o.close_out_at desc, o.id) as rn
           from owed o
       )
@@ -445,6 +480,7 @@ begin
 end $$;
 
 revoke all on function private.ms_int(text, int), private.trip_qualifies(uuid), private.tapped_done(uuid, uuid, boolean),
+  private.done_set_at(uuid, uuid),
   private.milestone_progress(uuid, text[]), private.evaluate_milestones(uuid, text[], boolean),
   private.evaluate_trip_milestones(uuid, text[]) from public, anon, authenticated;
 
@@ -561,6 +597,25 @@ begin
   return null;
 end $$;
 
+-- ...and each payment remembers which close-out it belongs to. This one runs before the
+-- insert and so cannot hide behind a savepoint; it is two assignments, and if reading
+-- the trip fails it falls back to the clock rather than refusing the payment.
+create or replace function private.ms_settlement_before_insert()
+returns trigger language plpgsql security definer set search_path = public, private as $$
+begin
+  begin
+    new.planned_at := coalesce((select t.close_out_at from public.trips t where t.id = new.trip_id), now());
+  exception when others then
+    new.planned_at := now();
+  end;
+  return new;
+end $$;
+
+drop trigger if exists settlements_milestones_planned on public.settlements;
+create trigger settlements_milestones_planned
+  before insert on public.settlements
+  for each row execute function private.ms_settlement_before_insert();
+
 drop trigger if exists settlements_milestones_created on public.settlements;
 create trigger settlements_milestones_created
   after insert on public.settlements
@@ -597,6 +652,10 @@ create trigger settlements_milestones_status
 create or replace function private.ms_trip_before_update()
 returns trigger language plpgsql security definer set search_path = public, private as $$
 begin
+  -- the one-hour rule is measured from created_at, so a signed-in client may not move it
+  if auth.uid() is not null and new.created_at is distinct from old.created_at then
+    new.created_at := old.created_at;
+  end if;
   if new.close_out_at is distinct from old.close_out_at
      and current_setting('checkm8.milestones', true) is distinct from '1' then
     raise exception 'close_out_at is set by the server' using errcode = '42501';
@@ -611,6 +670,23 @@ drop trigger if exists trips_milestones_before on public.trips;
 create trigger trips_milestones_before
   before update on public.trips
   for each row execute function private.ms_trip_before_update();
+
+-- A trip is inserted directly by the app, under a policy that checks only who created
+-- it. The app sends neither of these columns; a client that does is not believed.
+create or replace function private.ms_trip_before_insert()
+returns trigger language plpgsql security definer set search_path = public, private as $$
+begin
+  if auth.uid() is not null then
+    new.created_at := now();
+    new.close_out_at := null;
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists trips_milestones_before_insert on public.trips;
+create trigger trips_milestones_before_insert
+  before insert on public.trips
+  for each row execute function private.ms_trip_before_insert();
 
 create or replace function private.ms_on_trip_settled()
 returns trigger language plpgsql security definer set search_path = public, private as $$
@@ -633,7 +709,8 @@ create trigger trips_milestones_settled
 
 revoke all on function private.ms_on_expense(), private.ms_on_member_joined(), private.ms_on_member_done(),
   private.ms_on_settlement_created(), private.ms_on_settlement_status(), private.ms_trip_before_update(),
-  private.ms_on_trip_settled() from public, anon, authenticated;
+  private.ms_on_trip_settled(), private.ms_settlement_before_insert(), private.ms_trip_before_insert()
+  from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 8. What the app may do
@@ -663,7 +740,7 @@ grant execute on function public.announce_milestones(text[]) to authenticated;
 -- 9. save_expense carries the offline flag
 --
 -- The function is the one from 20261001000002 with two columns added to the insert
--- of a NEW expense, and nothing else changed (packages/core/test/milestones-sql.test.ts
+-- of a NEW expense, and nothing else changed (packages/core/test/milestones.test.ts
 -- diffs the two). An edit never sets them: what matters is how the expense arrived.
 -- The timestamp is parsed defensively, because a phone with a strange clock must
 -- still be able to save an expense.

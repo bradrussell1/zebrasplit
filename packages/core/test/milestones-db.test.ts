@@ -8,10 +8,11 @@
  * prompt names: undoing Done, a deleted expense, trips where nothing was owed, a late
  * payment, the medal going to every member.
  *
- * It needs the dev dependency @electric-sql/pglite. Without it the whole file is skipped
- * and says so, because a database test that quietly passes with no database is worse than
- * none. Install it and these run with the rest of `npm test`:
+ * It needs the dev dependency @electric-sql/pglite:
  *   npm install -D @electric-sql/pglite --workspace=@bunktab/core
+ * Without it the suite cannot run. On a developer's machine it is skipped with a warning;
+ * in CI that is a failure, on purpose, because a database test that quietly passes with
+ * no database is worse than none and this migration must not merge unexercised.
  *
  * The fixture below is deliberately small: only the columns and the two existing triggers
  * the engine relies on (the members_guard history, the owner's membership). It is not the
@@ -31,6 +32,10 @@ const PGLITE = "@electric-sql/pglite";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const pglite: any = await import(/* @vite-ignore */ PGLITE).catch(() => null);
 if (!pglite) console.warn("milestones-db.test.ts SKIPPED: @electric-sql/pglite is not installed, so the milestone engine's SQL was not run.");
+
+it.runIf(!pglite && !!process.env.CI)("has a database to run the milestone engine against", () => {
+  expect.fail("@electric-sql/pglite is not installed, so none of the milestone engine's SQL was run. Add it to packages/core devDependencies: npm install -D @electric-sql/pglite --workspace=@bunktab/core");
+});
 
 const q = (s: string | null) => (s === null ? "null" : `'${s.replace(/'/g, "''")}'`);
 
@@ -140,7 +145,8 @@ async function user(): Promise<string> {
 }
 /** A dazzle, started `hoursAgo` hours ago so it clears the one-hour rule by default. */
 async function trip(owner: string, opts: { hoursAgo?: number; currency?: string } = {}): Promise<string> {
-  await as(owner);
+  // as the server: a signed-in client does not get to choose created_at (tested below)
+  await as(null);
   return (await one<{ id: string }>(
     "insert into public.trips (created_by, created_at, base_currency) values ($1, now() - make_interval(hours => $2), $3) returning id",
     [owner, opts.hoursAgo ?? 100, opts.currency ?? "USD"])).id;
@@ -175,17 +181,19 @@ async function closeOut(t: string, pairs: [from: string, to: string][], hoursAgo
   for (const [from, to] of pairs) {
     ids.push((await one<{ id: string }>("insert into public.settlements (trip_id, from_user, to_user) values ($1, $2, $3) returning id", [t, from, to])).id);
   }
-  // put the close-out where the test wants it; only the server may write this column
-  await db.exec(`begin; select set_config('checkm8.milestones', '1', true); update public.trips set close_out_at = now() - make_interval(hours => ${Number(hoursAgo)}) where id = ${q(t)}; commit;`);
+  // put the close-out, and these payments' share of it, where the test wants it; only the server may write either
+  await db.exec(`begin; select set_config('checkm8.milestones', '1', true);
+    update public.trips set close_out_at = now() - make_interval(hours => ${Number(hoursAgo)}) where id = ${q(t)};
+    update public.settlements s set planned_at = t.close_out_at from public.trips t where t.id = s.trip_id and s.id in (${ids.map(q).join(", ")});
+    commit;`);
   return ids;
 }
-/** Mark a payment paid, `hoursAfterCloseOut` after the close-out. The last one in settles the trip, as mark_settlement does. */
+/** Mark a payment paid, `hoursAfterCloseOut` after the close-out it was planned in. The last one in settles the trip, as mark_settlement does. */
 async function pay(settlement: string, hoursAfterCloseOut = 1): Promise<void> {
   const s = await one<{ trip_id: string; from_user: string }>("select trip_id, from_user from public.settlements where id = $1", [settlement]);
   await as(s.from_user);
   await db.query(
-    `update public.settlements x set status = 'marked_paid', marked_at = t.close_out_at + make_interval(hours => $2)
-       from public.trips t where t.id = x.trip_id and x.id = $1`, [settlement, hoursAfterCloseOut]);
+    "update public.settlements set status = 'marked_paid', marked_at = planned_at + make_interval(hours => $2) where id = $1", [settlement, hoursAfterCloseOut]);
   await db.query(
     `update public.trips t set status = 'settled', settled_at = now()
       where t.id = $1 and t.status = 'open' and not exists (select 1 from public.settlements x where x.trip_id = t.id and x.status = 'pending')`, [s.trip_id]);
@@ -293,6 +301,13 @@ describe.skipIf(!pglite)("the milestone engine, against a real Postgres", () => 
       await expense(t, u, { receipt: true });
       expect(await achieved(u, "first_receipt_scan")).toBe(true);
       expect(await owns(u, "receipt_scarf")).toBe("earned");
+    });
+    it("does not take a split type as evidence: itemized with no receipt is not a scan", async () => {
+      const u = await user(); const t = await trip(u);
+      for (let i = 0; i < 10; i++) await expense(t, u, { split: "itemized" });
+      expect(await achieved(u, "first_receipt_scan")).toBe(false);
+      expect(await state(u, "itemized_splits_10")).toBeNull();
+      expect(await owns(u, "monocle")).toBeNull();
     });
     it("derives the source: nobody can write it", async () => {
       const u = await user(); const t = await trip(u);
@@ -504,8 +519,20 @@ describe.skipIf(!pglite)("the milestone engine, against a real Postgres", () => 
       const t = await trip(a);
       await joinTrip(t, b); await joinTrip(t, c);
       // force_close_out stamps every remaining member in one transaction, so with one now()
-      for (const u of [a, b, c]) await done(t, u, { by: a, at: "2026-12-01T12:00:00Z" });
+      await as(a);
+      await db.exec(`begin; update public.trip_members set done_at = now() where trip_id = ${q(t)}; commit;`);
       for (const u of [a, b, c]) expect(await achieved(u, "first_in")).toBe(false);
+    });
+    it("goes by the server's record of the tap, not a done_at an owner wrote for themselves", async () => {
+      const [a, b, c] = [await user(), await user(), await user()];
+      const t = await trip(a);
+      await joinTrip(t, b); await joinTrip(t, c);
+      await done(t, b);
+      await done(t, c);
+      // the owner taps last, but writes a done_at from yesterday
+      await done(t, a, { at: "2026-12-01T12:00:00Z" });
+      expect(await achieved(a, "first_in")).toBe(false);
+      expect(await owns(b, "stopwatch")).toBe("earned");
     });
   });
 
@@ -520,6 +547,42 @@ describe.skipIf(!pglite)("the milestone engine, against a real Postgres", () => 
       const [a, b] = [await user(), await user()];
       await settledTrip(a, [b], { payHours: 25 });
       expect(await achieved(b, "first_quick_pay")).toBe(false);
+    });
+  });
+
+  describe("a late expense that reopens a trip", () => {
+    it("does not turn a slow payment into a fast one when the plan is drawn again", async () => {
+      const [owner, alice, carol] = [await user(), await user(), await user()];
+      const t = await trip(owner, { hoursAgo: 400 });
+      await joinTrip(t, alice); await joinTrip(t, carol);
+      await expense(t, owner);
+      for (const u of [owner, alice, carol]) await done(t, u);
+      // the plan is drawn ten days ago; Alice pays five days later
+      const [first] = await closeOut(t, [[alice, owner]], 240);
+      await pay(first!, 120);
+      expect(await achieved(alice, "first_quick_pay")).toBe(false);
+      // Carol adds a late expense: the trip reopens, every stripe is withdrawn, the plan is drawn again today
+      await as(null);
+      await db.query("update public.trips set status = 'open', settled_at = null where id = $1", [t]);
+      await expense(t, carol);
+      expect((await one<{ c: string | null }>("select close_out_at as c from public.trips where id = $1", [t])).c).toBeNull();
+      for (const u of [owner, alice, carol]) { await undone(t, u); await done(t, u); }
+      const [second] = await closeOut(t, [[carol, owner]], 0);
+      await pay(second!, 0);
+      // Carol paid at once and earns it; Alice's five days are still five days
+      expect(await owns(carol, "lightning_pin")).toBe("earned");
+      expect(await achieved(alice, "first_quick_pay")).toBe(false);
+      expect((await state(alice, "quick_pay_streak_3"))?.progress ?? 0).toBe(0);
+      // and the herd did not all pay within 48 hours, whatever the new plan's date says
+      for (const u of [owner, alice, carol]) expect(await achieved(u, "herd_paid_48h")).toBe(false);
+    });
+    it("stamps each payment with the close-out it was planned in", async () => {
+      const [a, b] = [await user(), await user()]; const t = await trip(a);
+      await joinTrip(t, b);
+      await as(a);
+      const s = (await one<{ id: string }>("insert into public.settlements (trip_id, from_user, to_user) values ($1, $2, $3) returning id", [t, b, a])).id;
+      const r = await one<{ same: boolean }>("select s.planned_at = t.close_out_at as same from public.settlements s join public.trips t on t.id = s.trip_id where s.id = $1", [s]);
+      expect(r.same).toBe(true);
     });
   });
 
@@ -719,6 +782,17 @@ describe.skipIf(!pglite)("the milestone engine, against a real Postgres", () => 
       await as(u);
       await expect(db.query("update public.trips set close_out_at = now() - interval '3 days' where id = $1", [t])).rejects.toThrow(/set by the server/);
       await db.query("update public.trips set title = 'renamed' where id = $1", [t]);
+    });
+
+    it("cannot backdate a trip to get round the one-hour rule, at insert or afterwards", async () => {
+      const u = await user();
+      await as(u);
+      const t = (await one<{ id: string }>("insert into public.trips (created_by, created_at, close_out_at) values ($1, now() - interval '3 days', now() - interval '1 day') returning id", [u])).id;
+      const fresh = async () => one<{ recent: boolean; c: string | null }>("select created_at > now() - interval '1 minute' as recent, close_out_at as c from public.trips where id = $1", [t]);
+      expect(await fresh()).toEqual({ recent: true, c: null });
+      await db.query("update public.trips set created_at = now() - interval '3 days', title = 'older than it looks' where id = $1", [t]);
+      expect((await fresh()).recent).toBe(true);
+      expect((await one<{ title: string }>("select title from public.trips where id = $1", [t])).title).toBe("older than it looks");
     });
 
     it("stamps the close-out when the plan is drawn, and clears it when a late expense reopens the trip", async () => {

@@ -1,6 +1,6 @@
 import { cosmeticById, moreInClosetLabel, showcaseVariant, unlockAnnouncement, wearUnlocked, type Outfit } from "@bunktab/core";
 import { color, layout, motion, palette, radius, shadow, size, space } from "@bunktab/theme";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { AccessibilityInfo, Modal, Pressable, StyleSheet, View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
@@ -83,6 +83,17 @@ export function UnlockOverlay({ itemId, outfit, more = 0, busy, onWear, onLater 
     // a new item, a new entrance: the host shows one overlay after another in the same modal
   }, [itemId]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Overlays can follow one another, and the next card's buttons sit exactly where the last
+  // one's were. A tap is only heard once the card has finished arriving, so a double tap on
+  // "Not now" cannot dismiss an unlock nobody has seen yet.
+  const armed = useRef(false);
+  useEffect(() => {
+    armed.current = false;
+    const t = setTimeout(() => { armed.current = true; }, U.pop.duration + U.settle);
+    return () => clearTimeout(t);
+  }, [itemId]);
+  const whenArmed = (fn: () => void) => () => { if (armed.current) fn(); };
+
   const scrimStyle = useAnimatedStyle(() => ({ opacity: scrim.value }));
   const cardStyle = useAnimatedStyle(() => ({ opacity: pop.value, transform: [{ scale: scale.value }] }));
   const hopStyle = useAnimatedStyle(() => ({ transform: [{ translateY: hopY.value }, { rotate: `${hopTilt.value}deg` }] }));
@@ -92,7 +103,7 @@ export function UnlockOverlay({ itemId, outfit, more = 0, busy, onWear, onLater 
   const moreLabel = moreInClosetLabel(more);
 
   return (
-    <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={onLater} accessibilityViewIsModal>
+    <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={whenArmed(onLater)} accessibilityViewIsModal>
       <View style={styles.host}>
         {/* the scrim swallows taps: an unlock is never dismissed by accident */}
         <Animated.View style={[StyleSheet.absoluteFill, styles.scrim, scrimStyle]}>
@@ -131,8 +142,8 @@ export function UnlockOverlay({ itemId, outfit, more = 0, busy, onWear, onLater 
           </ZText>
           {moreLabel ? <ZText variant="captionStrong" color={color.textMuted} style={styles.more}>{moreLabel}</ZText> : null}
 
-          <Button label="Wear it now" height={size.unlock.cta} loading={busy} onPress={onWear} style={styles.wear} accessibilityLabel={`Wear ${name} now`} />
-          <Press onPress={onLater} scaleTo={0.97} disabled={busy} accessibilityRole="button" accessibilityLabel="Not now" style={styles.later}>
+          <Button label="Wear it now" height={size.unlock.cta} loading={busy} onPress={whenArmed(onWear)} style={styles.wear} accessibilityLabel={`Wear ${name} now`} />
+          <Press onPress={whenArmed(onLater)} scaleTo={0.97} disabled={busy} accessibilityRole="button" accessibilityLabel="Not now" style={styles.later}>
             <ZText variant="bodyStrong" color={color.textMuted}>Not now</ZText>
           </Press>
         </Animated.View>

@@ -35,7 +35,8 @@ let shownThisSession = 0;
 /** Screens where something is mid-entry and an overlay would land on top of it. */
 const BUSY_ROUTE = /\/(expense|receipt)(\/|$)/;
 
-type Showing = PendingUnlock & { more: number };
+/** One overlay. The last of a flood also carries the grants folded into its "+N more" note. */
+type Showing = PendingUnlock & { more: number; folded: string[] };
 
 export function UnlockHost() {
   const pathname = usePathname();
@@ -59,14 +60,17 @@ export function UnlockHost() {
       const pending = await fetchPendingUnlocks();
       if (pending.length === 0) return;
       const plan = planUnlocks(pending, shownThisSession);
-      // folded grants are in the closet already; they just don't get a card of their own
-      if (plan.fold.length) void announceMilestones(plan.fold.map((p) => p.milestoneId));
       if (plan.show.length === 0) return;
+      // only for the stage: an outfit that could not be read is drawn bare, never written
       const worn = await fetchMyOutfit();
       // the world may have moved while we were asking
       if (AppState.currentState !== "active" || inPaymentHandoff() || BUSY_ROUTE.test(path.current)) return;
-      setOutfit(worn);
-      setQueue(plan.show);
+      setOutfit(worn ?? {});
+      // Folded grants are in the closet already and get no card of their own. They are
+      // announced when the card that mentions them is answered, not before: until someone
+      // has read "+N more in your closet", those unlocks have not been announced.
+      const folded = plan.fold.map((p) => p.milestoneId);
+      setQueue(plan.show.map((p) => ({ ...p, folded: p.more > 0 ? folded : [] })));
     } finally {
       checking.current = false;
     }
@@ -110,14 +114,20 @@ export function UnlockHost() {
     let worn = outfit;
     if (wear) {
       setBusy(true);
-      const next = wearUnlocked(outfit, done.itemId);
-      const { error } = await supabase.rpc("set_outfit", { p_head: next.head ?? null, p_faceneck: next.faceneck ?? null, p_body: next.body ?? null });
+      // set_outfit replaces all three slots, so read what is on right now and change one.
+      // If that cannot be read, nothing is written: better a hat left in the closet than
+      // the rest of the outfit taken off.
+      const now = await fetchMyOutfit();
+      const next = now ? wearUnlocked(now, done.itemId) : null;
+      const { error } = next
+        ? await supabase.rpc("set_outfit", { p_head: next.head ?? null, p_faceneck: next.faceneck ?? null, p_body: next.body ?? null })
+        : { error: true };
       setBusy(false);
-      if (error) show({ message: "Couldn't put it on just now. It's in your closet." });
+      if (error || !next) show({ message: "Couldn't put it on just now. It's in your closet." });
       else worn = next;
     }
     track(wear ? "unlock_overlay_wear" : "unlock_overlay_dismiss", { milestone_id: done.milestoneId, item_id: done.itemId });
-    void announceMilestones([done.milestoneId]).then(wardrobeChanged);
+    void announceMilestones([done.milestoneId, ...done.folded]).then(wardrobeChanged);
     setOutfit(worn);
     setQueue((q) => q.slice(1));
   }

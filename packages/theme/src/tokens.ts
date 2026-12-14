@@ -263,6 +263,7 @@ export const motion = {
   // zebra hops once, 12 confetti bars fall once, the two sparkles twinkle. All off under Reduce Motion.
   unlock: {
     scrimIn: 200,
+    settle: 230,   // after the pop, before the buttons listen: a double tap must not answer the next card
     pop: { duration: 420, bezier: [0.3, 1.5, 0.5, 1], from: 0.82, over: 1.04 },
     hop: { delay: 300, duration: 1100, peak1: -14, peak2: -6, tilt1: -4, tilt2: 3 },
     confetti: { duration: 1600, delay: 150, pieces: 12, bezier: [0.2, 0.7, 0.3, 1], fall: 260, bar: { width: 8, height: 20, radius: 4 } },

@@ -43,12 +43,19 @@ export async function announceMilestones(ids: string[]): Promise<void> {
   await supabase.rpc("announce_milestones", { p_ids: ids });
 }
 
-/** What you are wearing right now, for the overlay's stage and for "Wear it now". */
-export async function fetchMyOutfit(): Promise<Outfit> {
-  const { data: auth } = await supabase.auth.getUser();
+/**
+ * What you are wearing right now, for the overlay's stage and for "Wear it now".
+ *
+ * Null means it could not be read, which is not the same as wearing nothing. set_outfit
+ * replaces all three slots, so a caller that mistook "unknown" for "bare" would take
+ * off everything else the person had on. Nobody may write an outfit built on a null.
+ */
+export async function fetchMyOutfit(): Promise<Outfit | null> {
+  const { data: auth, error: authError } = await supabase.auth.getUser();
   const uid = auth.user?.id;
-  if (!uid) return {};
-  const { data } = await supabase.from("user_outfit").select("head, faceneck, body").eq("user_id", uid).maybeSingle();
+  if (authError || !uid) return null;
+  const { data, error } = await supabase.from("user_outfit").select("head, faceneck, body").eq("user_id", uid).maybeSingle();
+  if (error) return null;
   return normalizeOutfit(data as Outfit | null);
 }
 
