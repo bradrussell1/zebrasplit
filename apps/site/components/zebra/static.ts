@@ -83,7 +83,7 @@ export function zebraSvg({ variant = "bust", tall, mood = "hi", members = 6, don
   const earMarkup = ears(mood, sw).map((ear) => `<g transform="${ear.transform}">${nodesToString(ear.nodes)}</g>`).join("");
   parts.push(earMarkup, nodesToString(head(mood, sw)));
   parts.push(nodesToString(eyes(mood, sw)), nodesToString(tuft(sw)));
-  // hood, throat, face and head items go over the eyes; the ears poke back out of a hood
+  // hood, face and head items go over the eyes; the ears poke back out of a hood
   for (const l of look.filter((x) => x.drawOrder >= 3)) parts.push(wears(l), l.layer === "hood" ? earMarkup : "");
   // mood extras draw above the outfit, never under it
   if (mood === "worried") parts.push(nodesToString(sweatDrop(sw)));

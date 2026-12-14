@@ -76,6 +76,32 @@ describe("the 14-check gallery", () => {
     }
   });
 
+  it("tucks every neck item under the head: nothing at the throat is painted over the face", () => {
+    // A chain, a collar or a camera strap goes round the neck. Painted after the head, its
+    // left side cut across the muzzle and the cheek (feedback on build 23).
+    const HEAD = 'rx="60" ry="54"';
+    const firstDiff = (a: string, b: string) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; return i; };
+    const neck = COSMETICS.filter((c) => c.layer === "throat");
+    expect(neck.map((c) => c.id).sort()).toEqual(["bell_collar", "bow_tie", "camera", "chain", "lantern", "lei", "lightning_pin", "medal", "passport_pouch", "receipt_scarf", "scarf", "starter_bandana", "stopwatch"]);
+    for (const c of neck) {
+      for (const variant of VARIANTS) {
+        for (const mood of MOODS) {
+          const bare = render(null, mood, variant);
+          const worn = render(c, mood, variant);
+          // everything the item adds comes before the head is drawn, and the head itself is untouched after it
+          expect(firstDiff(bare, worn), `${c.id} ${variant} ${mood}`).toBeLessThan(worn.indexOf(HEAD));
+          expect(worn.slice(worn.indexOf(HEAD)), `${c.id} ${variant} ${mood}`).toBe(bare.slice(bare.indexOf(HEAD)));
+        }
+      }
+    }
+    // things worn ON the face or the head still go over it
+    for (const id of ["glasses", "monocle", "snorkel_mask", "halo", "crown"]) {
+      const c = COSMETICS.find((x) => x.id === id)!;
+      const bare = render(null, "hi", "bust"); const worn = render(c, "hi", "bust");
+      expect(firstDiff(bare, worn), id).toBeGreaterThan(worn.indexOf(HEAD));
+    }
+  });
+
   it("never lets the gold stripe trim draw on a zebra that is not Done", () => {
     const trim = COSMETICS.find((c) => c.id === "gold_stripe_trim")!;
     for (const mood of MOODS) {
@@ -121,6 +147,8 @@ ${items.map((c) => `<h2>${c ? `${c.name} <small>(${c.id})</small>` : "Bare zebra
     for (const slot of ["head", "faceneck", "body"] as const) {
       writeFileSync(join(out!, `14-check-${slot}.html`), page(`Wardrobe drop 2 · ${slot}`, [null, ...DROP2.filter((c) => c.slot === slot)]));
     }
+    // every neck item, launch ones included: each must tuck under the head, never over the face
+    writeFileSync(join(out!, "14-check-neck-items.html"), page("Neck items · under the head", [null, ...COSMETICS.filter((c) => c.layer === "throat")]));
     // side by side with the pack's reference drawing, which is the happy mood, Done
     const ref = (id: string) => readFileSync(join(__dirname, "../../../design/reference/wardrobe-drop2/reference/art", `${id}.svg`), "utf8").replace(/width="\d+" height="\d+"/, 'width="150"');
     const pair = (c: CosmeticDef) => {

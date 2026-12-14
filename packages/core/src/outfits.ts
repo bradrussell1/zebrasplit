@@ -107,7 +107,11 @@ const EXTRA_LAYER_ORDER: Partial<Record<OutfitLayerName, number>> = { back: 0, f
 /**
  * Everything to draw for an outfit, in paint order:
  *   back → [tail, legs, body and stripes, drawn by the zebra itself] → torso and trim →
- *   [body outline] → skirt and front → [head and mood] → hood → throat → face → head
+ *   [body outline] → skirt, front and throat → [head and mood] → hood → face → head
+ *
+ * Throat items (a chain, a lei, a scarf, a camera on its strap) are painted before the
+ * head on purpose: they go round the neck, so they tuck under the muzzle and the cheeks.
+ * Painted after the head, their left side cut across the face.
  *
  * Most items are one layer. Two have a second piece on the other side of the body outline
  * (the apron's neck loop, the cape's clasp), which comes back as its own spec with the id
