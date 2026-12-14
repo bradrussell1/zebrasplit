@@ -132,3 +132,29 @@ ${items.map((c) => `<h2>${c ? `${c.name} <small>(${c.id})</small>` : "Bare zebra
 <h1>Wardrobe drop 2: the pack's drawing (left) and the component's (right)</h1><div class="row">${DROP2.map(pair).join("")}</div>`);
   });
 });
+
+// ── store product images, on request ─────────────────────────────────────────
+//
+// STORE_IMAGES_OUT=/some/folder npx vitest run wardrobe-gallery
+// writes one square SVG per product that drop 2 adds to the stores (and one for the
+// Bachelorette pack, whose contents changed): the zebra wearing the item on the volt disc.
+const storeOut = process.env.STORE_IMAGES_OUT;
+describe.runIf(!!storeOut)("store product images", () => {
+  it("writes one per new product", () => {
+    mkdirSync(storeOut!, { recursive: true });
+    const square = (outfit: Record<string, string>, full: boolean) => {
+      const zebra = zebraSvg({
+        variant: full ? "full" : "bust", tall: true, mood: "happy", striped: true, size: 620, outfit, tailUp: false, sparkles: false,
+        attrs: full ? 'x="182" y="172" width="660" height="681"' : 'x="212" y="196" width="600" height="624"',
+      });
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">` +
+        `<rect width="1024" height="1024" fill="#FBF8F2"/><circle cx="512" cy="512" r="410" fill="#E2FF2B" stroke="#1D1A17" stroke-width="18"/>${zebra}</svg>`;
+    };
+    for (const c of DROP2.filter((x) => x.status === "paid")) {
+      writeFileSync(join(storeOut!, `com.zebrasplit.cosmetic.${c.id}.svg`), square({ [c.slot]: c.id }, showcaseVariant(c) === "full"));
+    }
+    writeFileSync(join(storeOut!, "com.zebrasplit.pack.rainbow.svg"), square({ head: "rainbow_beanie", body: "rainbow_jersey" }, true));
+    writeFileSync(join(storeOut!, "com.zebrasplit.pack.bachelorette.svg"), square({ head: "flower_crown", faceneck: "sash", body: "skirt" }, true));
+  });
+});
+
