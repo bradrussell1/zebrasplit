@@ -80,9 +80,10 @@ export function Zebra({ variant = "full", tall, mood = "hi", members = 6, done =
   const d = striped === undefined ? done : (striped ? ZEBRA_STRIPE.six.length : 0);
   const stripes = useMemo(() => stripeLayout(m, d), [m, d]);
   const allIn = m > 0 && d >= m;
-  // What it's wearing, in paint order. The torso, the skirt and anything slung in front of
-  // the body go inside the body layer; the hood, throat, face and head go above the
-  // blinking eyes, or glasses would sit behind them.
+  // What it's wearing, in paint order. The torso, the skirt, anything slung in front of
+  // the body and anything worn at the throat go inside the body layer, under the head, so
+  // a chain or a collar tucks behind the muzzle; the hood, face and head items go above
+  // the blinking eyes, or glasses would sit behind them.
   const look = useMemo(() => outfitLayers(outfit), [outfit]);
   const clipId = variant === "bust" ? "url(#zs-neck)" : "url(#zs-body)";
   const tone = useMemo(() => (silhouette ? flatTone(z.silhouette) : undefined), [silhouette]);
@@ -229,7 +230,7 @@ export function Zebra({ variant = "full", tall, mood = "hi", members = 6, done =
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { transformOrigin: [eyeOx, eyeOy, 0] }, blinkStyle]}>
         {layer(MOODS.map((m, i) => (BLINKING.includes(m) ? <MoodFade key={m} opacity={opac[i]}><Eyes mood={m} sw={sw} /></MoodFade> : null)))}
       </Animated.View>
-      {/* layer 4: hood, throat, face and head items. Above the eyes, so glasses cover
+      {/* layer 4: hood, face and head items. Above the eyes, so glasses cover
           them rather than hiding behind them; only mounted when something is worn.
           The ears are drawn again directly over the hood, because A7 is explicit that
           they poke out of it — the band passes right across where they sit. */}

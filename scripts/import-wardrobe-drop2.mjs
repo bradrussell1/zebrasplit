@@ -43,7 +43,9 @@ const svg = (defs, groups) =>
 const bodyClip = `<clipPath id="body"><path d="${BODY_PATH}"></path></clipPath>`;
 
 const milestoneById = new Map(milestones.milestones.map((m) => [m.id, m]));
-const LAYER_ORDER = { back: 0, torso: 1, trim: 1, skirt: 2, front: 2, hood: 3, throat: 4, face: 5, head: 6 };
+// `throat` paints before the head, not after it: a chain, a collar or a camera strap goes
+// round the neck and tucks under the muzzle. Painted over the head it cut across the face.
+const LAYER_ORDER = { back: 0, torso: 1, trim: 1, skirt: 2, front: 2, throat: 2, hood: 3, face: 5, head: 6 };
 
 const rows = [];
 for (const item of catalog.items.filter((i) => i.status === "new")) {
@@ -126,7 +128,7 @@ if (!manifest.rules.some((r) => r.startsWith("gold stripe trim"))) {
     "monocle and snorkel lenses are tinted under 20%",
   );
 }
-manifest.draw_order = "back items (cape) -> tail -> legs -> body fill/stripes -> torso items (clipped to body or bust neck) -> body outline -> skirt and front items (megaphone, apron loop, cape clasp) -> head+mood -> hood (hoodie only) -> throat items -> face items -> head items (skipped while hoodie is worn)";
+manifest.draw_order = "back items (cape) -> tail -> legs -> body fill/stripes -> torso items (clipped to body or bust neck) -> body outline -> skirt, front items (megaphone, apron loop, cape clasp) and throat items, which tuck under the head -> head+mood -> hood (hoodie only) -> face items -> head items (skipped while hoodie is worn)";
 
 writeFileSync(join(OUT, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
 console.log(`import-wardrobe-drop2: ${rows.length} items, ${rows.filter((r) => r.layer !== "trim").length} masters written, ${manifest.items.length} in the manifest`);

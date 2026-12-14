@@ -262,7 +262,9 @@ export const OUTFIT_IDS = Object.keys(OUTFIT_LAYERS);
 writeFileSync(WEB, web);
 
 // ── the catalog: data and rules, in core, so they can be tested without React ──
-const LAYER_ORDER = { back: 0, torso: 1, trim: 1, skirt: 2, front: 2, hood: 3, throat: 4, face: 5, head: 6 };
+// `throat` paints before the head, not after it: a chain, a collar or a camera strap goes
+// round the neck and tucks under the muzzle. Painted over the head it cut across the face.
+const LAYER_ORDER = { back: 0, torso: 1, trim: 1, skirt: 2, front: 2, throat: 2, hood: 3, face: 5, head: 6 };
 const row = (i) => {
   // only an individually purchasable item has a price; pack-only, free and earned have none
   const price = i.status === "paid" ? "0.99" : null;
