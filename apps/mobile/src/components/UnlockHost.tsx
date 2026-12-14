@@ -90,6 +90,7 @@ export function UnlockHost() {
   const current = queue[0];
   // shown is counted and logged once per overlay, when it actually appears
   const seen = useRef<string | null>(null);
+  const answered = useRef<string | null>(null);
   useEffect(() => {
     if (!current || seen.current === current.milestoneId) return;
     seen.current = current.milestoneId;
@@ -102,6 +103,9 @@ export function UnlockHost() {
   /** Both buttons end the same way: this unlock is announced and never shown again. */
   async function finish(wear: boolean) {
     if (busy || !current) return;
+    // a second tap on the same card must not answer the next one too
+    if (answered.current === current.milestoneId) return;
+    answered.current = current.milestoneId;
     const done = current;
     let worn = outfit;
     if (wear) {
