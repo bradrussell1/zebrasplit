@@ -24,7 +24,9 @@ jobs:
         with: { version: latest }
       - run: supabase link --project-ref "$PROJECT_REF"
       - name: Migrations
-        run: supabase db push
+        # --remote: the CLI now pushes to a local stack unless told otherwise, and there is
+        # none on a runner. Without it this step fails before applying anything.
+        run: supabase db push --remote
       - name: Edge Functions
         run: |
           supabase functions deploy receipt-parse --no-verify-jwt --project-ref "$PROJECT_REF"
