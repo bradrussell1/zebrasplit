@@ -829,25 +829,65 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
--- 11. Backfill
+-- 11. Backfill: a job, with a dry run
 --
--- Everyone gets what they have already earned. It is the same evaluation the
--- triggers run, so it is safe to run again and grants nothing twice. Each person is
--- evaluated in their own exception block: one odd account cannot stop the rest.
--- The app shows at most three unlock overlays in a session and folds the others
--- into "+N more in your closet", so a long-standing account is not buried.
+-- Everyone gets what they have already earned, but not as a side effect of this
+-- migration. Granting to every account at once is the one step here that people
+-- will see (an unlock overlay the next time they open the app), so it is a job
+-- somebody runs on purpose, after looking at what it would do:
+--
+--   select * from private.milestone_backfill();        -- dry run: what would be granted
+--   select * from private.milestone_backfill(false);   -- do it
+--
+-- The dry run is a pure read. The real run is the same evaluation the triggers
+-- use, so it is safe to run again and grants nothing twice; each person is
+-- evaluated in their own exception block, so one odd account cannot stop the
+-- rest. Until it is run, the triggers above still catch people up one event at
+-- a time. The app shows at most three unlock overlays in a session and folds the
+-- others into "+N more in your closet", so a long-standing account is not buried.
 -- ---------------------------------------------------------------------------
-do $$
-declare u record; v_people int := 0; v_grants int := 0; v_failed int := 0;
+create or replace function private.milestone_backfill(p_dry_run boolean default true)
+returns table (milestone text, to_grant int, already_achieved int)
+language plpgsql security definer set search_path = public, private as $$
+declare u record; v_failed int := 0;
 begin
+  if p_dry_run then
+    return query
+      select m.id,
+             (count(*) filter (where p.ms_progress >= m.target and um.achieved_at is null))::int,
+             (count(*) filter (where um.achieved_at is not null))::int
+        from public.users usr
+        cross join lateral private.milestone_progress(usr.id, null) p
+        join public.milestones m on m.id = p.ms_id and m.active
+        left join public.user_milestones um on um.user_id = usr.id and um.milestone_id = m.id
+       where usr.deleted_at is null
+       group by m.id, m.sort
+       order by m.sort;
+    return;
+  end if;
+
   for u in select id from public.users where deleted_at is null loop
     begin
-      v_grants := v_grants + private.evaluate_milestones(u.id, null, true);
-      v_people := v_people + 1;
+      perform private.evaluate_milestones(u.id, null, true);
     exception when others then
       v_failed := v_failed + 1;
       raise warning 'milestone backfill skipped %: % [%]', u.id, sqlerrm, sqlstate;
     end;
   end loop;
-  raise notice 'milestone backfill: % people evaluated, % milestones achieved, % skipped', v_people, v_grants, v_failed;
+  if v_failed > 0 then raise warning 'milestone backfill: % accounts skipped', v_failed; end if;
+
+  -- what this run granted: achieved_at is now(), which is this transaction's start
+  return query
+    select m.id,
+           (count(*) filter (where um.achieved_at = now()))::int,
+           (count(*) filter (where um.achieved_at < now()))::int
+      from public.milestones m
+      left join public.user_milestones um on um.milestone_id = m.id and um.achieved_at is not null
+     where m.active
+     group by m.id, m.sort
+     order by m.sort;
 end $$;
+revoke all on function private.milestone_backfill(boolean) from public, anon, authenticated;
+
+comment on function private.milestone_backfill(boolean) is
+  'One-time catch-up for accounts that predate the milestone engine. Dry run by default: select * from private.milestone_backfill(); then select * from private.milestone_backfill(false);';

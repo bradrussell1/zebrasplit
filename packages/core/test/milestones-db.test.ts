@@ -670,6 +670,34 @@ describe.skipIf(!pglite)("the milestone engine, against a real Postgres", () => 
     });
   });
 
+  describe("the backfill job", () => {
+    it("says what it would grant without granting it, then grants it, once", async () => {
+      const [a, b] = [await user(), await user()];
+      await db.exec("alter table public.trips disable trigger user; alter table public.trip_members disable trigger user;");
+      try {
+        const t = (await one<{ id: string }>("insert into public.trips (created_by) values ($1) returning id", [a])).id;
+        await db.query("insert into public.trip_members (trip_id, user_id, role) values ($1, $2, 'owner'), ($1, $3, 'member')", [t, a, b]);
+      } finally {
+        await db.exec("alter table public.trips enable trigger user; alter table public.trip_members enable trigger user;");
+      }
+      type Row = { milestone: string; to_grant: number; already_achieved: number };
+      const dry = await rows<Row>("select * from private.milestone_backfill()");
+      expect(dry.find((r) => r.milestone === "first_dazzle")!.to_grant).toBe(2);
+      expect(dry.map((r) => r.milestone)).not.toContain("first_gift_sent");
+      expect(await state(a, "first_dazzle")).toBeNull();   // a dry run writes nothing
+      expect(await owns(a, "starter_bandana")).toBeNull();
+
+      const real = await rows<Row>("select * from private.milestone_backfill(false)");
+      expect(real.find((r) => r.milestone === "first_dazzle")!.to_grant).toBe(2);
+      expect(await owns(a, "starter_bandana")).toBe("earned");
+      expect(await owns(b, "starter_bandana")).toBe("earned");
+
+      const again = await rows<Row>("select * from private.milestone_backfill()");
+      expect(again.every((r) => r.to_grant === 0)).toBe(true);
+      expect((await one<{ n: number }>("select count(*)::int as n from public.user_cosmetics where user_id = $1 and cosmetic_id = 'starter_bandana'", [a])).n).toBe(1);
+    });
+  });
+
   describe("what a client can and cannot do", () => {
     it("announces its own achieved milestones once, and nobody else's", async () => {
       const [u, other] = [await user(), await user()];
