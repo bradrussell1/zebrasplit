@@ -270,7 +270,8 @@ in the picture.
 
 Nineteen, in five groups (First trip, The herd, Mastery, Settling, Loyalty). Seventeen
 unlock an outfit; "first expense" unlocks nothing; "first gift" is registered but
-switched off until gifting exists. **No milestone depends on how much is spent or
+switched off until gifting exists. When it is switched on it will grant the tiara, which
+stays in the Bachelorette pack as well: the tiara can be had either way. **No milestone depends on how much is spent or
 owed.**
 
 The database decides. Triggers on the rows the app's actions write (expenses, members,

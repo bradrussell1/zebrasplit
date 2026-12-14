@@ -124,15 +124,17 @@ revoke all on public.milestones, public.user_milestones from anon;
 revoke insert, update, delete on public.milestones, public.user_milestones from authenticated;
 
 -- The three launch milestones keep exactly the rewards they were announced with.
--- first_expense never had one. first_gift_sent is here so its id is taken, switched
--- off and granting nothing: gifting does not exist yet, and in production the tiara
--- is the Bachelorette pack's exclusive rather than a reward.
+-- first_expense never had one. first_gift_sent is switched off, because gifting does
+-- not exist yet. Its reward is decided (2026-12-14): the tiara can be had both ways,
+-- in the Bachelorette pack as it is today and, once gifting exists, by sending a first
+-- gift. Until the milestone is switched on it grants nothing and the tiara is only
+-- ever a pack item.
 insert into public.milestones (id, "group", reward_item_id, target, active, sort) values
   ('first_expense',          'first_trip', null,               1,  true,  10),
   ('first_dazzle',           'first_trip', 'starter_bandana',  1,  true,  20),
   ('first_receipt_scan',     'first_trip', 'receipt_scarf',    1,  true,  30),
   ('first_done',             'first_trip', 'gold_stripe_trim', 1,  true,  40),
-  ('first_gift_sent',        'herd',       null,               1,  false, 50),
+  ('first_gift_sent',        'herd',       'tiara',            1,  false, 50),
   ('friends_joined_3',       'herd',       'bell_collar',      3,  true,  60),
   ('recruiter',              'herd',       'megaphone',        1,  true,  70),
   ('herd_paid_48h',          'herd',       'medal',            1,  true,  80),
@@ -151,7 +153,8 @@ on conflict (id) do update set
   "group" = excluded."group", reward_item_id = excluded.reward_item_id,
   target = excluded.target, active = excluded.active, sort = excluded.sort;
 
--- every earned item has exactly one milestone behind it, and the two agree
+-- every earned item has exactly one active milestone behind it, and the two agree
+-- (the tiara is the one reward that is also sold, and its milestone is not active yet)
 do $$
 declare bad text;
 begin
@@ -160,7 +163,7 @@ begin
      and not exists (select 1 from public.milestones m where m.id = c.earn_rule and m.reward_item_id = c.id and m.active);
   if bad is not null then raise exception 'earned items with no active milestone: %', bad; end if;
   select string_agg(m.id, ', ') into bad from public.milestones m join public.cosmetics c on c.id = m.reward_item_id
-   where c.status <> 'earned' or c.earn_rule is distinct from m.id;
+   where m.active and (c.status <> 'earned' or c.earn_rule is distinct from m.id);
   if bad is not null then raise exception 'milestones that reward something not earned by them: %', bad; end if;
 end $$;
 

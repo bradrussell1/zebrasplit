@@ -43,7 +43,9 @@ export const MILESTONES: readonly MilestoneDef[] = [
   { id: "first_receipt_scan", group: "first_trip", rewardItemId: "receipt_scarf", target: 1, active: true, label: "Scan your first receipt" },
   { id: "first_done", group: "first_trip", rewardItemId: "gold_stripe_trim", target: 1, active: true, label: "Tap Done for the first time" },
 
-  { id: "first_gift_sent", group: "herd", rewardItemId: null, target: 1, active: false, label: "Send your first gift" },
+  // Off until gifting exists. The tiara can be had both ways: in the Bachelorette pack, as
+  // now, and by sending a first gift once that is possible (decided 2026-12-14).
+  { id: "first_gift_sent", group: "herd", rewardItemId: "tiara", target: 1, active: false, label: "Send your first gift" },
   { id: "friends_joined_3", group: "herd", rewardItemId: "bell_collar", target: 3, active: true, label: "3 friends join a dazzle you started" },
   { id: "recruiter", group: "herd", rewardItemId: "megaphone", target: 1, active: true, label: "A friend you invited starts their own" },
   { id: "herd_paid_48h", group: "herd", rewardItemId: "medal", target: 1, active: true, label: "Everyone on your trip pays within 48 hours" },

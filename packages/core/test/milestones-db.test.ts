@@ -165,6 +165,9 @@ async function expense(t: string, u: string, o: ExpenseOpts = {}): Promise<strin
 }
 /** Tap Done (or have `by` do it to you). `minutesAgo` orders the taps; `at` pins the exact instant. */
 async function done(t: string, u: string, opts: { by?: string; minutesAgo?: number; at?: string } = {}): Promise<void> {
+  // "First in" goes by the server's clock, and this Postgres keeps time in milliseconds:
+  // two taps in the same millisecond are a tie, which is nobody's. Keep the taps apart.
+  await new Promise((r) => setTimeout(r, 3));
   await as(opts.by ?? u);
   if (opts.at) await db.query("update public.trip_members set done_at = $3::timestamptz where trip_id = $1 and user_id = $2", [t, u, opts.at]);
   else await db.query("update public.trip_members set done_at = now() - make_interval(mins => $3) where trip_id = $1 and user_id = $2", [t, u, opts.minutesAgo ?? 0]);
@@ -679,8 +682,8 @@ describe.skipIf(!pglite)("the milestone engine, against a real Postgres", () => 
   });
 
   describe("first_gift_sent", () => {
-    it("is registered, switched off, and never produces a row or a tiara", async () => {
-      expect(await one("select active, reward_item_id from public.milestones where id = 'first_gift_sent'")).toEqual({ active: false, reward_item_id: null });
+    it("is registered with the tiara as its reward, switched off, and produces no row and no tiara", async () => {
+      expect(await one("select active, reward_item_id from public.milestones where id = 'first_gift_sent'")).toEqual({ active: false, reward_item_id: "tiara" });
       expect((await one<{ n: number }>("select count(*)::int as n from public.user_milestones where milestone_id = 'first_gift_sent'")).n).toBe(0);
       expect((await one<{ n: number }>("select count(*)::int as n from public.user_cosmetics where cosmetic_id = 'tiara' and source = 'earned'")).n).toBe(0);
     });

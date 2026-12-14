@@ -42,7 +42,7 @@ describe("the 19 milestones", () => {
   });
 
   it("unlock the item the pack says, by its production id", () => {
-    for (const p of pack.milestones.filter((x) => x.id !== "first_gift_sent")) {
+    for (const p of pack.milestones) {
       expect(milestoneById(p.id)!.rewardItemId, p.id).toBe(prodId(p.reward_item));
     }
   });
@@ -53,12 +53,13 @@ describe("the 19 milestones", () => {
     expect(milestoneById("first_expense")!.rewardItemId).toBeNull();
   });
 
-  it("leave the first gift switched off and the tiara alone", () => {
-    // gifting does not exist yet, and in production the tiara is the Bachelorette pack's
-    // exclusive, not a reward. This is the open question the pack asks us not to decide.
-    expect(milestoneById("first_gift_sent")).toMatchObject({ active: false, rewardItemId: null });
+  it("keep the tiara both ways: in the pack today, and for a first gift once gifting exists", () => {
+    // decided 2026-12-14. Until gifting exists the milestone is off, so today the tiara is
+    // exactly what it is in production: the Bachelorette pack's item, with no lock on it.
+    expect(milestoneById("first_gift_sent")).toMatchObject({ active: false, rewardItemId: "tiara" });
     expect(milestoneForItem("tiara")).toBeNull();
-    expect(cosmeticById("tiara")!.status).toBe("pack");
+    expect(cosmeticById("tiara")).toMatchObject({ status: "pack", earnRule: null, packs: ["bachelorette"] });
+    expect(milestoneList([]).flatMap((g) => g.items).map((i) => i.def.id)).not.toContain("first_gift_sent");
   });
 
   it("put exactly one milestone behind every earned item, and the two point at each other", () => {
@@ -69,7 +70,7 @@ describe("the 19 milestones", () => {
       expect(m, c.id).not.toBeNull();
       expect(m!.id).toBe(c.earnRule);
     }
-    const rewards = MILESTONES.filter((m) => m.rewardItemId).map((m) => m.rewardItemId);
+    const rewards = MILESTONES.filter((m) => m.active && m.rewardItemId).map((m) => m.rewardItemId);
     expect(new Set(rewards).size).toBe(rewards.length);
     for (const id of rewards) expect(cosmeticById(id)!.status, id!).toBe("earned");
   });
