@@ -29,7 +29,10 @@ export type ReceiptEvent =
   | "receipt_scan_started" | "receipt_read_ready" | "receipt_read_failed" | "receipt_line_edited"
   | "tip_selected" | "split_method_chosen" | "split_rest_used" | "receipt_expense_saved";
 
-export type EventName = OnboardingEvent | ActivityEvent | ReceiptEvent;
+/** The unlock overlay. `milestone_achieved` is not here: the server writes that one itself, at the grant. */
+export type UnlockEvent = "unlock_overlay_shown" | "unlock_overlay_wear" | "unlock_overlay_dismiss";
+
+export type EventName = OnboardingEvent | ActivityEvent | ReceiptEvent | UnlockEvent;
 
 const ONBOARDING = new Set<string>([
   "onboarding_landing_seen", "onboarding_signup_started", "onboarding_phone_entered",

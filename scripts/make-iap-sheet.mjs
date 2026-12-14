@@ -17,8 +17,11 @@ const src = readFileSync(SRC, "utf8");
 
 // Only `paid` items get a product of their own. A `pack` item - the tiara - is
 // sold inside a pack and has no store product, which is the point of it.
-const items = [...src.matchAll(/\{ id: "([^"]+)", name: "([^"]+)", slot: "([^"]+)".*?status: "paid", price: "([^"]+)".*?\}/g)]
-  .map(([, id, name, slot, price]) => ({ id, name, slot, price, kind: "cosmetic" }));
+const items = [...src.matchAll(/\{ id: "([^"]+)", name: "([^"]+)", slot: "([^"]+)".*?status: "paid", price: "([^"]+)".*?drop: (\d+), season: (null|"[a-z]+").*?\}/g)]
+  .map(([, id, name, slot, price, drop, season]) => ({ id, name, slot, price, kind: "cosmetic", drop: Number(drop), season: season === "null" ? null : season.replace(/"/g, "") }));
+
+// Packs that did not exist at launch. A pack has no drop number of its own.
+const NEW_PACKS = new Set(["rainbow"]);
 
 const packs = [...src.matchAll(/\{ id: "([^"]+)", name: "([^"]+)", price: "([^"]+)", items: \[([^\]]*)\]/g)]
   .map(([, id, name, price, list]) => ({
@@ -29,9 +32,15 @@ const packs = [...src.matchAll(/\{ id: "([^"]+)", name: "([^"]+)", price: "([^"]
 // Pack copy is written per pack; cosmetics follow one pattern that stays inside
 // the 45-character limit for every name in the catalogue.
 const PACK_DESC = {
-  bachelorette: "Sash, skirt and tiara for the bride's zebra.",
+  bachelorette: "Sash, skirt, tiara and a flower crown.",
   jersey: "All four jerseys: blue, green, purple, red.",
   hat: "All four caps: blue, green, purple and red.",
+  rainbow: "Rainbow beanie and rainbow jersey.",
+};
+
+// The one-pattern description runs a character over Apple's 45 for the longest names.
+const ITEM_DESC = {
+  holiday_sweater: "Holiday sweater for your zebra, for keeps.",
 };
 
 const SLOT_LABEL = { head: "Head", faceneck: "Face and neck", body: "Body" };
@@ -42,10 +51,12 @@ const rows = [
     reference: `Cosmetic - ${it.name}`,
     productId: `${PREFIX}.cosmetic.${it.id}`,
     display: it.name,
-    description: `${it.name} for your zebra, kept for good.`,
+    description: ITEM_DESC[it.id] ?? `${it.name} for your zebra, kept for good.`,
     price: it.price,
     slot: SLOT_LABEL[it.slot] ?? it.slot,
     grants: it.id,
+    isNew: it.drop === 2,
+    season: it.season,
   })),
   ...packs.map((p) => ({
     type: "Non-Consumable",
@@ -56,6 +67,8 @@ const rows = [
     price: p.price,
     slot: "Pack",
     grants: p.items.join(" + "),
+    isNew: NEW_PACKS.has(p.id),
+    season: null,
   })),
 ];
 
@@ -74,8 +87,8 @@ mkdirSync("docs/ops", { recursive: true });
 
 const esc = (s) => (/[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
 const csv = [
-  "Type,Reference Name,Product ID,Display Name,Description,Price (USD),Slot,Grants",
-  ...rows.map((r) => [r.type, r.reference, r.productId, r.display, r.description, r.price, r.slot, r.grants].map(esc).join(",")),
+  "Type,Reference Name,Product ID,Display Name,Description,Price (USD),Slot,Grants,Status,Season",
+  ...rows.map((r) => [r.type, r.reference, r.productId, r.display, r.description, r.price, r.slot, r.grants, r.isNew ? "NEW in drop 2" : "live", r.season ?? ""].map(esc).join(",")),
 ].join("\n");
 writeFileSync("docs/ops/iap-products.csv", csv + "\n");
 
@@ -107,16 +120,32 @@ const md = [
   "display name and description map across unchanged; Play's description limit is 200",
   "characters rather than 45, so the text below fits with room to spare.",
   "",
+  "## Wardrobe drop 2: what to create",
+  "",
+  `${rows.filter((r) => r.isNew).length} new products, marked **NEW** below: ${rows.filter((r) => r.isNew && r.slot !== "Pack" && !r.season).length} at $0.99, ` +
+    `${rows.filter((r) => r.isNew && r.season).length} seasonal at $0.99 and the Rainbow pack at $1.49. Create each one in App Store`,
+  "Connect and in Play Console with exactly the product id shown, then attach it to the",
+  "matching RevenueCat app. After the first in-app purchase has been approved, new ones",
+  "can go to review on their own, without waiting for an app version.",
+  "",
+  "- **The 17 earned outfits have no product, on purpose.** An earned item is never sold.",
+  "- **The Bachelorette pack keeps its product id and its $2.99.** It now also grants the",
+  "  flower crown, so only its description changes (shown below).",
+  "- **Seasonal products stay approved all year.** The app shows the Buy button only while",
+  "  the drop is live (`season_*` settings in `private.config`), so there is nothing to",
+  "  switch on and off in either store. Summer: June 1 to August 31. Winter: December 1",
+  "  to January 15.",
+  "",
   "## The products",
   "",
-  "| # | Type | Reference Name | Product ID | Display Name | Description | USD |",
-  "|--:|---|---|---|---|---|--:|",
-  ...rows.map((r, i) => `| ${i + 1} | ${r.type} | ${r.reference} | \`${r.productId}\` | ${r.display} | ${r.description} | $${r.price} |`),
+  "| # | | Type | Reference Name | Product ID | Display Name | Description | USD |",
+  "|--:|---|---|---|---|---|---|--:|",
+  ...rows.map((r, i) => `| ${i + 1} | ${r.isNew ? "**NEW**" : ""} | ${r.type} | ${r.reference} | \`${r.productId}\` | ${r.display} | ${r.description}${r.season ? ` (${r.season} drop)` : ""} | $${r.price} |`),
 ].join("\n");
 writeFileSync("docs/ops/iap-products.md", md + "\n");
 
 const n99 = rows.filter((r) => r.price === "0.99").length;
 const n299 = rows.filter((r) => r.price === "2.99").length;
-console.log(`${rows.length} products: ${n99} at $0.99, ${n299} at $2.99`);
+console.log(`${rows.length} products: ${n99} at $0.99, ${n299} at $2.99, ${rows.length - n99 - n299} at another price; ${rows.filter((r) => r.isNew).length} new in drop 2`);
 console.log(`longest display ${Math.max(...rows.map((r) => r.display.length))}/${NAME_MAX}, longest description ${Math.max(...rows.map((r) => r.description.length))}/${DESC_MAX}`);
 console.log("wrote docs/ops/iap-products.csv and docs/ops/iap-products.md");

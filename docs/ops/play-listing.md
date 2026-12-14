@@ -34,7 +34,7 @@ Nudge anyone holding things up. If someone never responds, the trip owner can cl
 
 DRESS YOUR ZEBRA
 
-Hats, shades, chains, hoodies, jerseys, a crown if you've earned it. Pick one for the head, one for the face and neck, one for the body. Everyone in your trips sees what you're wearing, and some items you earn rather than buy: settle your first trip, settle five, send your first gift.
+Hats, shades, chains, hoodies, jerseys, even a cape. Pick one for the head, one for the face and neck, one for the body. Everyone in your trips sees what you're wearing. There are 66 outfits, and 17 of them you can only earn: start a trip, scan a receipt, pay your share fast, settle up.
 
 HOW IT WORKS
 

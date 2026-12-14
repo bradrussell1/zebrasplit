@@ -1,4 +1,4 @@
-import { COSMETICS, OUTFIT_SLOTS, PACKS, SLOT_LABELS, cosmeticById, outfitDescription, type CosmeticDef, type OutfitSlot, type PackDef } from "@bunktab/core";
+import { COSMETICS, OUTFIT_SLOTS, PACKS, SLOT_LABELS, cosmeticById, milestoneForItem, outfitDescription, packById, seasonById, showcaseVariant, wardrobeChip, type CosmeticDef, type OutfitSlot, type PackDef, type WardrobeChip as Chip } from "@bunktab/core";
 import { color, layout, palette, radius, shadow, size, space } from "@bunktab/theme";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
@@ -6,7 +6,8 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, HeroCard, InsetPanel, Press, ScreenBackground, ScreenSkeleton, SegmentedControl, TopBar, Zebra, ZText, haptic, useToast } from "@/ui";
 import { buyProduct, purchasesEnabled, restorePurchases, storePrices, waitForGrant } from "@/lib/purchases";
-import { useWardrobe } from "@/lib/wardrobe";
+import { WardrobeChip } from "@/components/WardrobeChip";
+import { useSeasons, useWardrobe } from "@/lib/wardrobe";
 
 /**
  * The Shop (design/reference/stories/Shop.dc.html): the whole catalogue in one grid,
@@ -16,7 +17,12 @@ import { useWardrobe } from "@/lib/wardrobe";
  * anything — the store sells, RevenueCat verifies, the webhook writes user_cosmetics —
  * so the Shop's job is to preview, to price, and to wait for the grant before it says
  * the thing is yours. In a build with no RevenueCat key, buyProduct says so and the
- * try-on still works on all 33, which is most of what a storefront is for.
+ * try-on still works on all 66, which is most of what a storefront is for.
+ *
+ * Every tile carries a chip that says how the item is got (Wardrobe-Drop2 board): earned
+ * (with a lock until it is), a price, a pack, or a seasonal drop. An earned item is never
+ * for sale here or anywhere: its button only ever says what earns it. A seasonal item
+ * can be bought while its drop is live and reads "Back next summer" when it is not.
  *
  * The Gift tab from the board is deliberately absent rather than disabled: gifting is
  * a purchase, so there is nothing behind it yet and a dead tab is worse than none. It
@@ -35,6 +41,7 @@ export default function ShopScreen() {
   const [pack, setPack] = useState<string | null>(null);
   const [slot, setSlot] = useState<OutfitSlot>("head");
   const [prices, setPrices] = useState<Record<string, string>>({});
+  const seasons = useSeasons();
 
   // What the store will actually charge, in the buyer's own currency. We sell in 175
   // countries; the catalogue's "0.99" is a US number, so quoting it to someone in Tokyo
@@ -77,32 +84,24 @@ export default function ShopScreen() {
     return prices[productId] ?? `$${fallback}`;
   }
 
-  /**
-   * Being in a pack is not a reason to hide a price. Every cap and every jersey can
-   * be bought on its own for $0.99; the pack is the discount for wanting all four,
-   * and a shelf of "Pack" tags hid the cheaper way in. Only a true pack exclusive —
-   * status "pack", with no product of its own — has no price to show.
-   */
-  function tagFor(c: CosmeticDef): string {
-    if (owned.has(c.id)) return OWNED;
-    if (c.status === "free") return "Free";
-    if (c.status === "earned") return "Earn it";
-    if (c.status === "pack") return "Pack";
-    return priceOf(cosmeticProduct(c.id), c.price);
-  }
+  /** A seasonal item is on sale only while its drop is live. Anything else always is. */
+  const inSeason = (c: CosmeticDef) => !c.season || seasons[c.season] !== false;
 
-  /** What the task reads as on a Redeem button, in the second person. */
-  function taskFor(rule: string | null): string {
-    if (rule === "trips_5") return "settle 5 trips";
-    if (rule === "first_trip") return "settle your first trip";
-    return "keep using Zebrasplit";
+  /**
+   * What a tile says. Something you own says so; everything else carries its chip. An
+   * item sold in a pack names the pack, and tapping it still offers the item on its own
+   * at its own price, so the cheaper way in is one tap away rather than hidden.
+   */
+  function chipFor(c: CosmeticDef): Chip | null {
+    if (owned.has(c.id)) return null;
+    return wardrobeChip(c, { price: c.status === "paid" ? priceOf(cosmeticProduct(c.id), c.price) : null, seasonLive: inSeason(c) });
   }
 
   /**
    * One button, one state. Owned and Redeem are both dead buttons on purpose: owning a
    * thing twice is not a purchase, and an earned item is granted the moment the task is
    * done rather than claimed, so Redeem can only ever be the sign that says what to go
-   * and do. A free item reads "Owned" like any other: people find out it was free by
+   * and do, in the chip's own words ("Earned | first trip"). A free item reads "Owned" like any other: people find out it was free by
    * already having it, which is the nicest way to learn it. A pack-only item has no
    * price of its own, so it points at the pack instead.
    */
@@ -118,8 +117,9 @@ export default function ShopScreen() {
     if (!item) return null;
     // a free item is granted on sign-up, so it reads the same as anything else you have
     if (owned.has(item.id) || item.status === "free") return <Button kind="locked" height={40} label="Owned" />;
+    // never sold, never gifted: the button is only ever the sign that says what earns it
     if (item.status === "earned") {
-      return <Button kind="locked" height={40} label={`Redeem · ${taskFor(item.earnRule)}`} />;
+      return <Button kind="locked" height={40} label={wardrobeChip(item).label} />;
     }
     if (item.status === "pack") {
       const home = PACKS.find((p) => p.id === item.packs[0]);
@@ -127,9 +127,29 @@ export default function ShopScreen() {
         ? <Button kind="secondary" onWhite height={40} label={`Only in ${home.name}`} onPress={() => { setPreview(null); setPack(home.id); }} />
         : <Button kind="locked" height={40} label="Only in a pack" />;
     }
+    // out of season: owners keep theirs, and everyone else waits for the drop to come round
+    if (!inSeason(item)) return <Button kind="locked" height={40} label={seasonById(item.season)?.back ?? "Back next season"} />;
     if (!purchasesEnabled) return <Button kind="locked" height={40} label="Not on sale yet" />;
     const product = cosmeticProduct(item.id);
     return <Button height={40} label={`Buy Now · ${priceOf(product, item.price)}`} loading={busy} onPress={() => buy(product, item.name, [item.id])} />;
+  }
+
+  /** The line under the name: what earns an earned item, or the pack a single also comes in. */
+  function hint() {
+    if (!item || owned.has(item.id)) return null;
+    if (item.status === "earned") {
+      const m = milestoneForItem(item.id);
+      return m ? <ZText variant="caption" color={color.textMuted} style={styles.hint}>{`${m.label}. Earned outfits are never for sale.`}</ZText> : null;
+    }
+    const home = item.status === "paid" ? packById(item.packs[0]) : null;
+    if (home && inSeason(item)) {
+      return (
+        <Press onPress={() => { setPreview(null); setPack(home.id); }} scaleTo={0.97} accessibilityRole="button" accessibilityLabel={`See the ${home.name}`}>
+          <ZText variant="caption" color={color.textMuted} style={styles.hint}>{`Also in the ${home.name}, ${priceOf(packProduct(home.id), home.price)}`}</ZText>
+        </Press>
+      );
+    }
+    return null;
   }
 
   /**
@@ -170,7 +190,9 @@ export default function ShopScreen() {
   function tapItem(c: CosmeticDef) {
     setPack(null);
     setPreview(c.id);
-    if (!owned.has(c.id) && c.status === "paid") {
+    if (!owned.has(c.id) && c.status === "paid" && !inSeason(c)) {
+      show({ message: `Trying on the ${c.name.toLowerCase()}. ${seasonById(c.season)?.back ?? "Back next season"}.`, duration: 3500 });
+    } else if (!owned.has(c.id) && c.status === "paid") {
       show({
         message: purchasesEnabled
           ? `Trying on the ${c.name.toLowerCase()}. Buy it below to keep it.`
@@ -181,14 +203,14 @@ export default function ShopScreen() {
   }
 
   /**
-   * What you can act on, first. An unearned item and a pack exclusive are the two
-   * tiles a tap cannot buy, so they go to the end of their slot rather than sitting
-   * among the prices looking like something priced wrong. Everything else keeps the
-   * catalogue's order, and an earned item you already own keeps its place too.
+   * What you can act on, first. An out-of-season item, an unearned item and a pack
+   * exclusive are the tiles a tap cannot buy, so they go to the end of their slot rather
+   * than sitting among the prices looking like something priced wrong. Everything else
+   * keeps the catalogue's order, and an earned item you already own keeps its place too.
    */
   const shelf = COSMETICS
     .filter((c) => c.slot === slot)
-    .map((c, i) => ({ c, i, rank: c.status === "pack" ? 2 : c.status === "earned" && !owned.has(c.id) ? 1 : 0 }))
+    .map((c, i) => ({ c, i, rank: owned.has(c.id) ? 0 : c.status === "pack" ? 3 : c.status === "earned" ? 2 : !inSeason(c) ? 1 : 0 }))
     .sort((a, b) => a.rank - b.rank || a.i - b.i)
     .map((x) => x.c);
 
@@ -220,9 +242,10 @@ export default function ShopScreen() {
               <ZText variant="headline" numberOfLines={1}>{packDef ? packDef.name : item!.name}</ZText>
               {packDef ? (
                 <ZText variant="caption" color={color.textMuted} numberOfLines={2}>
-                  {packItems.map((c) => c.name).join(" · ")}
+                  {packItems.map((c) => c.name).join(", ")}
                 </ZText>
               ) : null}
+              {hint()}
               {cta()}
               <Press onPress={() => { setPreview(null); setPack(null); }} scaleTo={0.97} accessibilityRole="button" accessibilityLabel="Clear the preview">
                 <ZText variant="caption" color={color.textMuted}>Back to your look</ZText>
@@ -261,19 +284,20 @@ export default function ShopScreen() {
           />
           <View style={styles.grid}>
             {shelf.map((c) => {
-              const tag = tagFor(c);
+              const chip = chipFor(c);
+              const full = showcaseVariant(c) === "full";
               return (
                 <Press
                   key={c.id}
                   onPress={() => tapItem(c)}
                   scaleTo={0.97}
                   accessibilityRole="button"
-                  accessibilityLabel={`${c.name}, ${tag}`}
+                  accessibilityLabel={`${c.name}, ${chip ? chip.label.replace(" | ", ", ") : OWNED}${chip?.kind === "earned" ? ", locked" : ""}`}
                   style={[styles.tile, preview === c.id ? styles.tileOn : null]}
                 >
-                  <Zebra variant={c.slot === "body" ? "full" : "bust"} size={c.slot === "body" ? 70 : 66} striped mood="hi" outfit={{ [c.slot]: c.id }} decorative />
+                  <Zebra variant={full ? "full" : "bust"} tall size={full ? 70 : 66} striped mood="hi" outfit={{ [c.slot]: c.id }} decorative />
                   <ZText variant="micro" numberOfLines={1}>{c.name}</ZText>
-                  <ZText variant="micro" color={tag === OWNED ? color.text : color.textMuted}>{tag}</ZText>
+                  {chip ? <WardrobeChip chip={chip} locked /> : <ZText variant="micro" color={color.text}>{OWNED}</ZText>}
                 </Press>
               );
             })}
@@ -322,6 +346,7 @@ const styles = StyleSheet.create({
   head: { paddingHorizontal: space[4], gap: space[4] },
   stage: { alignItems: "center", gap: space[10], backgroundColor: color.surfaceTranslucentStrong },
   cta: { alignSelf: "stretch", alignItems: "center", gap: space[6] },
+  hint: { textAlign: "center" },
   section: { gap: space[8] },
   packs: { gap: space[10], paddingVertical: space[2], paddingHorizontal: space[2] },
   packCard: {

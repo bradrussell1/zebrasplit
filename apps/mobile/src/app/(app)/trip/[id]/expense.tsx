@@ -91,6 +91,8 @@ export default function ExpenseScreen() {
   const [commentCount, setCommentCount] = useState<number | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [connLost, setConnLost] = useState(false);
+  /** When the first save attempt failed for lack of a connection; null if it never did. */
+  const offlineSince = useRef<string | null>(null);
   const amountRef = useRef<TextInput>(null);
   const keyboard = useKeyboardVisible();
   // always a way out: back when there is a page under the sheet, else the dazzle (or Home)
@@ -241,13 +243,20 @@ export default function ExpenseScreen() {
       amount_cents: amountCents, tip_cents: tipCents, currency, fx_rate: fxRate, base_amount_cents: base,
       split_type: lodging ? "nights" : split, nights: lodging ? nightsN : null,
       receipt_url: receiptPath,
+      // A new expense that could not be sent the first time (no signal) and is going through
+      // now: tell the server when it was first tried. It checks the gap itself.
+      ...(!existing && offlineSince.current ? { created_offline: true, client_created_at: offlineSince.current } : {}),
       payers: Object.entries(payerCents).map(([user_id, c]) => ({ user_id, amount_cents: c, base_amount_cents: toBaseCents(c, fxRate) })),
       shares: Object.entries(preview.shares).map(([user_id, c]) => ({ user_id, share_cents: c, base_share_cents: toBaseCents(c, fxRate), nights: lodging ? (presence[user_id] ?? []).filter(Boolean).length : null, night_presence: lodging ? presence[user_id] ?? null : null })),
     };
     const { error: e } = await supabase.rpc("save_expense", { p: payload });
     setBusy(false);
     if (e) {
-      if (isNetworkError(e.message)) { setConnLost(true); return; } // form state kept; Try again re-submits
+      if (isNetworkError(e.message)) {
+        // remember the first failed attempt: that is when this expense was really logged
+        offlineSince.current ??= new Date().toISOString();
+        setConnLost(true); return; // form state kept; Try again re-submits
+      }
       return setError(friendlySaveError(e.message));
     }
     close();

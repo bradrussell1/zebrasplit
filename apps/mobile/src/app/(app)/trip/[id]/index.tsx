@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActionSheet, AmountPill, Avatar, Button, Card, CountUp, Icon, IconButton, InsetPanel, HeroCard, Money, Pasture, Press, Rise, RowCard, ScreenBackground, SegmentedControl, Toggle, TopBar, ZText, haptic, useToast, type PastureCheer, type SheetAction, ErrorPanel, ScreenSkeleton } from "@/ui";
 import { useAuth } from "@/lib/auth";
 import { useForegroundSeed } from "@/lib/foreground";
+import { requestUnlockCheck } from "@/lib/milestones";
 import { uploadPrivateImage, useSignedUrl } from "@/lib/media";
 import { pickImage } from "@/lib/storage";
 import { isNetworkError, supabase } from "@/lib/supabase";
@@ -143,6 +144,8 @@ export default function TripScreen() {
     await reload();
     toggling.current = false; setBusy(false);
     if (v) setCheer((c) => ({ key: c.key + 1, only: me }));
+    // an unlock earned by this tap shows after the herd has finished cheering
+    if (v) requestUnlockCheck(2000);
   }
   // the creator's force close-out: every remaining member is marked Done (force_close_out),
   // they're notified, the override is logged (feedback round 1, item 14)

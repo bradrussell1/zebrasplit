@@ -1,6 +1,7 @@
 import { palette } from "@bunktab/theme";
 import { Stack } from "expo-router";
 import { useEffect } from "react";
+import { UnlockHost } from "@/components/UnlockHost";
 import { startReceiptQueueWatcher } from "@/lib/receipts";
 
 /**
@@ -15,6 +16,7 @@ export default function AppLayout() {
   // photos snapped offline upload when the app is back with a connection
   useEffect(() => startReceiptQueueWatcher(), []);
   return (
+    <>
     <Stack initialRouteName="home" screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.bgMid } }}>
       <Stack.Screen name="home" />
       {/* the add/edit expense sheet slides up over the Dazzle page (RESKIN_PROMPT B5) */}
@@ -24,5 +26,8 @@ export default function AppLayout() {
       <Stack.Screen name="trip/[id]/receipt/[receiptId]/split" />
       <Stack.Screen name="trip/[id]/receipt/[receiptId]/summary" />
     </Stack>
+    {/* milestone unlocks: one overlay at a time, over whatever screen is up */}
+    <UnlockHost />
+    </>
   );
 }

@@ -29,7 +29,7 @@ const CAT = "packages/core/src/outfits.generated.ts";
 
 const COLOR = {
   "#1D1A17": "c.ink", "#FFFBF2": "c.hide", "#E2FF2B": "c.volt", "#FF4FA3": "c.pink",
-  "#FFE4F1": "c.blush", "#3A3631": "c.shade", "#5C5852": "c.shadeSoft", "#FFFFFF": "white",
+  "#FFE4F1": "c.blush", "#3A3631": "c.shade", "#5C5852": "c.shadeSoft", "#FFFFFF": "c.white",
   "#2F6BFF": "c.team.blue", "#1FA463": "c.team.green", "#7A4DFF": "c.team.purple", "#F0443A": "c.team.red",
 };
 const TAG = { g: "G", path: "Path", rect: "Rect", circle: "Circle", ellipse: "Ellipse", text: "SvgText", clipPath: "ClipPath", defs: "Defs" };
@@ -68,17 +68,27 @@ function parse(svg) {
 
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? (Math.round(n * 1000) / 1000) : null; };
 
+/** The item being emitted's own clip paths: master id -> the namespaced id it is drawn with. */
+let localClips = new Map();
+
 function emitAttrs(tag, attrs) {
   const out = [];
   let paintOrder = false;
   for (const [rawKey, rawVal] of Object.entries(attrs)) {
-    if (rawKey === "id") continue;                      // ids are per-item and unused once inlined
+    if (rawKey === "id") {
+      // ids are per-item and unused once inlined, except on an item's own clip path
+      if (tag === "clipPath" && localClips.has(rawVal)) out.push(`id="${localClips.get(rawVal)}"`);
+      continue;
+    }
     if (rawKey === "paint-order") { paintOrder = true; continue; }
     const key = PROP[rawKey] ?? rawKey;
     let val = rawVal;
     if (key === "clipPath") {
-      if (val !== "url(#body)") throw new Error(`unexpected clip ${val}`);
-      out.push("clipPath={clip}");
+      if (val === "url(#body)") { out.push("clipPath={clip}"); continue; }
+      // an item's own clip (the rainbow beanie's dome): namespaced so two items can't collide
+      const own = val.match(/^url\(#([\w-]+)\)$/);
+      if (!own || !localClips.has(own[1])) throw new Error(`unexpected clip ${val}`);
+      out.push(`clipPath="url(#${localClips.get(own[1])})"`);
       continue;
     }
     if (key === "fontFamily") { out.push("fontFamily={black}"); continue; }
@@ -141,51 +151,82 @@ function emitWeb(node, depth) {
 const manifest = JSON.parse(readFileSync(join(SRC, "manifest.json"), "utf8"));
 // The hood is drawn by the hoodie rather than owned, so it has art but no catalogue row.
 const SYNTHETIC = ["hood"];
+// A "trim" item is drawn by the zebra from its own stripes, so it has a row but no art.
+const COMPUTED = manifest.items.filter((i) => i.layer === "trim").map((i) => i.id);
 const ids = manifest.items.map((i) => i.id);
 const files = readdirSync(SRC).filter((f) => f.endsWith(".svg")).map((f) => f.replace(/\.svg$/, ""));
-const missing = ids.filter((i) => !files.includes(i));
+const missing = ids.filter((i) => !files.includes(i) && !COMPUTED.includes(i));
 const extra = files.filter((f) => !ids.includes(f) && !SYNTHETIC.includes(f));
 if (missing.length) throw new Error(`manifest lists items with no art: ${missing.join(", ")}`);
 if (extra.length) throw new Error(`art with no manifest entry: ${extra.join(", ")}`);
-const drawn = [...ids, ...SYNTHETIC.filter((f) => files.includes(f))];
+const drawn = [...ids.filter((i) => !COMPUTED.includes(i)), ...SYNTHETIC.filter((f) => files.includes(f))];
 
 const parts = [];
 const webParts = [];
 const usedTags = new Set();
 let nodes = 0;
+let layerCount = 0;
 for (const id of drawn) {
   const svg = readFileSync(join(SRC, `${id}.svg`), "utf8");
-  let tree = parse(svg);
-  // drop each item's own <defs><clipPath id="body">: the Zebra owns the clip paths
-  tree = tree.filter((n) => n.tag !== "defs");
-  // unwrap the single <g id="<id>"> wrapper so the layer adds no group of its own
-  if (tree.length === 1 && tree[0].tag === "g" && tree[0].attrs.id === id && Object.keys(tree[0].attrs).length === 1) {
-    tree = tree[0].children;
+  const tree = parse(svg);
+  // Each item's <defs> holds the body clip (the Zebra owns that one, so it is dropped) and,
+  // for a couple of items, a clip of their own, which is kept and drawn with the layer.
+  const own = tree.filter((n) => n.tag === "defs").flatMap((d) => d.children).filter((n) => n.tag === "clipPath" && n.attrs.id !== "body");
+  localClips = new Map(own.map((n) => [n.attrs.id, `zo-${id}-${n.attrs.id}`]));
+  const defs = own.length ? [{ tag: "defs", attrs: {}, children: own }] : [];
+  // One group per layer the item draws on: <g id="cape"> is its main layer and
+  // <g id="cape.front"> a second piece on the other side of the outline.
+  const groups = tree.filter((n) => n.tag !== "defs");
+  const expected = [id, ...(manifest.items.find((i) => i.id === id)?.extra_layers ?? []).map((p) => `${id}.${p}`)];
+  const got = groups.map((g) => g.attrs?.id);
+  if (groups.some((g) => g.tag !== "g") || got.join() !== expected.join()) {
+    throw new Error(`${id}.svg: expected groups ${expected.join(", ")}, found ${got.join(", ")}`);
   }
-  nodes += JSON.stringify(tree).match(/"tag"/g)?.length ?? 0;
-  const jsx = tree.map((n) => emit(n, 2)).join("\n");
-  parts.push(`  ${JSON.stringify(id)}: ({ k, clip, black }) => (\n    <>\n${jsx}\n    </>\n  ),`);
-  const web = tree.map((n) => emitWeb(n, 2)).filter(Boolean).join(",\n");
-  webParts.push(`  ${JSON.stringify(id)}: ({ k, clip, black }): OutfitNode[] => [\n${web},\n  ],`);
+  for (const group of groups) {
+    const key = group.attrs.id;
+    // unwrap the <g id="…"> wrapper so the layer adds no group of its own
+    const body = [...(key === id ? defs : []), ...(Object.keys(group.attrs).length === 1 ? group.children : [group])];
+    nodes += JSON.stringify(body).match(/"tag"/g)?.length ?? 0;
+    layerCount += 1;
+    const jsx = body.map((n) => emit(n, 2)).join("\n");
+    parts.push(`  ${JSON.stringify(key)}: ({ k, clip, black, c = base }) => (\n    <>\n${jsx}\n    </>\n  ),`);
+    const web = body.map((n) => emitWeb(n, 2)).filter(Boolean).join(",\n");
+    webParts.push(`  ${JSON.stringify(key)}: ({ k, clip, black, c = base }): OutfitNode[] => [\n${web},\n  ],`);
+  }
 }
 
 const IMPORT_NAME = { SvgText: "Text as SvgText" };
+
+// The colours a layer draws with. Shared by both outputs, so a silhouette is the same idea in each.
+const TONE = `/** Every colour an outfit layer can use. */
+export type OutfitTone = {
+  ink: string; hide: string; volt: string; pink: string; blush: string; shade: string; shadeSoft: string; white: string;
+  team: { blue: string; green: string; purple: string; red: string };
+};
+const base: OutfitTone = { ...outfit, white: palette.white };
+
+/** One colour for everything: the item as a flat shape, for a milestone that is still locked. */
+export const flatTone = (fill: string): OutfitTone => ({
+  ink: fill, hide: fill, volt: fill, pink: fill, blush: fill, shade: fill, shadeSoft: fill, white: fill,
+  team: { blue: fill, green: fill, purple: fill, red: fill },
+});`;
 const used = [...usedTags].sort().map((t) => IMPORT_NAME[t] ?? t);
 
 const out = `// GENERATED by scripts/make-outfits.mjs from design/zebra/outfits/*.svg — do not edit.
-// Re-run the script after a redraw. ${drawn.length} layers (${ids.length} wearable), ${nodes} drawn nodes.
+// Re-run the script after a redraw. ${layerCount} layers (${ids.length} wearable), ${nodes} drawn nodes.
 //
 // Every layer draws in the full-zebra master space (viewBox 0 -8 320 330); the bust is the
 // same space cropped, so one drawing serves both forms. \`k\` scales every stroke so the
 // outline thickens as a zebra shrinks; \`clip\` is the clip path torso items are held to
-// (the body on a full zebra, the neck on a bust); \`black\` is the Figtree 900 face.
+// (the body on a full zebra, the neck on a bust); \`black\` is the Figtree 900 face; \`c\` is
+// the palette, which a caller swaps for one flat colour to draw an item as a silhouette.
 import type { ReactNode } from "react";
 import { ${used.join(", ")} } from "react-native-svg";
-import { outfit as c, palette } from "@bunktab/theme";
+import { outfit, palette } from "@bunktab/theme";
 
-const white = palette.white;
+${TONE}
 
-export type OutfitLayerProps = { k: number; clip: string; black: string };
+export type OutfitLayerProps = { k: number; clip: string; black: string; c?: OutfitTone };
 export type OutfitLayer = (p: OutfitLayerProps) => ReactNode;
 
 export const OUTFIT_LAYERS: Record<string, OutfitLayer> = {
@@ -197,18 +238,19 @@ export const OUTFIT_IDS = Object.keys(OUTFIT_LAYERS);
 writeFileSync(OUT, out);
 
 const web = `// GENERATED by scripts/make-outfits.mjs from design/zebra/outfits/*.svg — do not edit.
-// Re-run the script after a redraw. ${drawn.length} layers (${ids.length} wearable), ${nodes} drawn nodes.
+// Re-run the script after a redraw. ${layerCount} layers (${ids.length} wearable), ${nodes} drawn nodes.
 //
 // The same art as apps/mobile/src/ui/zebra/outfits.generated.tsx, as plain nodes for the
 // site's DOM-SVG Zebra (geometry.ts renders the same shape). Every layer draws in the
 // full-zebra master space (viewBox 0 -8 320 330); \`k\` scales every stroke; \`clip\` is the
-// url(#…) of the clip path torso items are held to; \`black\` is the Figtree 900 face.
-import { outfit as c, palette } from "@bunktab/theme";
+// url(#…) of the clip path torso items are held to; \`black\` is the Figtree 900 face; \`c\` is the
+// palette, which a caller swaps for one flat colour to draw an item as a silhouette.
+import { outfit, palette } from "@bunktab/theme";
 
-const white = palette.white;
+${TONE}
 
 export type OutfitNode = { t: string; a: Record<string, string | number>; c?: OutfitNode[]; text?: string };
-export type OutfitLayerProps = { k: number; clip: string; black: string };
+export type OutfitLayerProps = { k: number; clip: string; black: string; c?: OutfitTone };
 export type OutfitLayer = (p: OutfitLayerProps) => OutfitNode[];
 
 export const OUTFIT_LAYERS: Record<string, OutfitLayer> = {
@@ -220,34 +262,44 @@ export const OUTFIT_IDS = Object.keys(OUTFIT_LAYERS);
 writeFileSync(WEB, web);
 
 // ── the catalog: data and rules, in core, so they can be tested without React ──
-const LAYER_ORDER = { torso: 1, skirt: 2, hood: 3, throat: 4, face: 5, head: 6 };
+const LAYER_ORDER = { back: 0, torso: 1, trim: 1, skirt: 2, front: 2, hood: 3, throat: 4, face: 5, head: 6 };
 const row = (i) => {
   // only an individually purchasable item has a price; pack-only, free and earned have none
   const price = i.status === "paid" ? "0.99" : null;
   const rule = i.status === "earned" ? String(i.price_or_rule).split(":")[0] : null;
+  if (LAYER_ORDER[i.layer] === undefined) throw new Error(`${i.id}: unknown layer ${i.layer}`);
   return `  { id: ${JSON.stringify(i.id)}, name: ${JSON.stringify(i.name)}, slot: ${JSON.stringify(i.slot)}, ` +
     `layer: ${JSON.stringify(i.layer)}, drawOrder: ${LAYER_ORDER[i.layer]}, clipped: ${i.clip ? "true" : "false"}, ` +
     `hidesHeadSlot: ${i.hides_head_slot ? "true" : "false"}, status: ${JSON.stringify(i.status)}, ` +
     `price: ${price ? JSON.stringify(price) : "null"}, earnRule: ${rule ? JSON.stringify(rule) : "null"}, ` +
-    `packs: ${JSON.stringify(i.in_packs)} },`;
+    `packs: ${JSON.stringify(i.in_packs)}, drop: ${i.drop ?? 1}, season: ${i.season ? JSON.stringify(i.season) : "null"}, ` +
+    `extraLayers: ${JSON.stringify(i.extra_layers ?? [])}, earnChip: ${i.earn_chip ? JSON.stringify(i.earn_chip) : "null"} },`;
 };
 const packs = Object.entries(manifest.packs).map(([id, p]) =>
   `  { id: ${JSON.stringify(id)}, name: ${JSON.stringify(p.name)}, price: ${JSON.stringify(p.price)}, ` +
   `items: ${JSON.stringify(p.items)}, group: ${p.group ? JSON.stringify(p.group) : "null"} },`).join("\n");
+const seasons = Object.entries(manifest.seasons ?? {}).map(([id, s]) =>
+  `  { id: ${JSON.stringify(id)}, name: ${JSON.stringify(s.name)}, back: ${JSON.stringify(s.back)}, ` +
+  `starts: ${JSON.stringify(s.starts)}, ends: ${JSON.stringify(s.ends)}, items: ${JSON.stringify(s.items)} },`).join("\n");
+const launch = manifest.items.filter((i) => (i.drop ?? 1) === 1).length;
 
 const cat = `// GENERATED by scripts/make-outfits.mjs from design/zebra/outfits/manifest.json — do not edit.
 //
-// The launch wardrobe as data: ${ids.length} items in 3 slots, ${Object.keys(manifest.packs).length} packs,
-// ${Object.keys(manifest.earn_rules).length} earn rules. A "pack" item is sold only inside a pack, so it
-// carries no price of its own and has no store product behind it.
+// The wardrobe as data: ${ids.length} items in 3 slots (${launch} from launch, ${ids.length - launch} from drop 2),
+// ${Object.keys(manifest.packs).length} packs, ${Object.keys(manifest.seasons ?? {}).length} seasons, ${Object.keys(manifest.earn_rules).length} earn rules. A "pack" item is sold only inside a
+// pack, so it carries no price of its own and has no store product behind it.
 // Prices are here only as the catalogue's view of the tiers; what a person is actually
 // charged comes from the store, and what they own comes from the database. Nothing here
 // grants anything.
 import type { OutfitSlot } from "./outfits";
 
 export type OutfitStatus = "free" | "earned" | "paid" | "pack";
-/** Where a layer sits in the paint order, within the outfit layers. */
-export type OutfitLayerName = "torso" | "skirt" | "hood" | "throat" | "face" | "head";
+/**
+ * Where a layer sits in the paint order. \`back\` is behind the body and the tail (a cape);
+ * \`front\` is over the body outline and under the head (a megaphone on its strap); \`trim\`
+ * has no art of its own: the zebra draws it from its own stripes, and only once it is Done.
+ */
+export type OutfitLayerName = "back" | "torso" | "trim" | "skirt" | "front" | "hood" | "throat" | "face" | "head";
 
 export type CosmeticDef = {
   id: string;
@@ -261,11 +313,23 @@ export type CosmeticDef = {
   hidesHeadSlot: boolean;
   status: OutfitStatus;
   price: string | null;
+  /** The milestone that grants an earned item. An earned item is never sold or gifted. */
   earnRule: string | null;
   packs: string[];
+  /** 1 is the launch wardrobe, 2 is wardrobe drop 2. */
+  drop: number;
+  /** A seasonal item is on sale only while its drop is live; owners keep it for good. */
+  season: string | null;
+  /** Second pieces on other layers, drawn from "<id>.<layer>": the cape's clasp, the apron's loop. */
+  extraLayers: OutfitLayerName[];
+  /** The short half of an earned chip: "Earned | first trip". */
+  earnChip: string | null;
 };
 
 export type PackDef = { id: string; name: string; price: string; items: string[]; group: string | null };
+
+/** A drop window, month-day to month-day in US Pacific. These are the shipped defaults; the live windows are server settings. */
+export type SeasonDef = { id: string; name: string; back: string; starts: string; ends: string; items: string[] };
 
 export const COSMETICS: readonly CosmeticDef[] = [
 ${manifest.items.map(row).join("\n")}
@@ -275,10 +339,14 @@ export const PACKS: readonly PackDef[] = [
 ${packs}
 ] as const;
 
+export const SEASONS: readonly SeasonDef[] = [
+${seasons}
+] as const;
+
 /** rule id -> the cosmetic it grants. */
 export const EARN_RULES: Readonly<Record<string, string>> = ${JSON.stringify(manifest.earn_rules)};
 `;
 writeFileSync(CAT, cat);
 console.log(`make-outfits: ${ids.length} items, ${nodes} nodes -> ${OUT}`);
-console.log(`make-outfits: ${drawn.length} layers -> ${WEB}`);
+console.log(`make-outfits: ${layerCount} layers -> ${WEB}`);
 console.log(`make-outfits: ${ids.length} catalogue rows, ${Object.keys(manifest.packs).length} packs -> ${CAT}`);

@@ -95,6 +95,7 @@ function Routes() {
       <Stack.Screen name="(auth)/callback" />
       {__DEV__ && <Stack.Screen name="dev-login" />}
       {__DEV__ && <Stack.Screen name="design" />}
+      {__DEV__ && <Stack.Screen name="wardrobe-gallery" />}
     </Stack>
   );
 }

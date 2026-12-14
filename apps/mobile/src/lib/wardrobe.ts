@@ -1,5 +1,6 @@
-import { normalizeOutfit, type Outfit, type OutfitSlot } from "@bunktab/core";
+import { SEASONS, normalizeOutfit, seasonWindowOpen, type Outfit, type OutfitSlot } from "@bunktab/core";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { onWardrobeChanged } from "./milestones";
 import { supabase } from "./supabase";
 
 /**
@@ -57,6 +58,8 @@ export function useWardrobe(): Wardrobe {
   }, []);
 
   useEffect(() => { void reload(); }, [reload]);
+  // an unlock answered anywhere in the app changes what is owned and maybe what is worn
+  useEffect(() => onWardrobeChanged(() => { void reload(); }), [reload]);
 
   const equip = useCallback(async (slot: OutfitSlot, id: string | null) => {
     const prev = current.current;
@@ -74,14 +77,22 @@ export function useWardrobe(): Wardrobe {
 }
 
 /**
- * Progress towards an earned item, for the tile's locked label. The two trip rules
- * count settled dazzles; the gift rule is server-side and has no client-visible
- * progress, so it reads as a plain instruction.
+ * Which seasonal drops are on sale today. The windows are server settings, so a drop can
+ * be moved without a release; the catalogue's own dates are the fallback for the moment
+ * before the server answers, read in US Pacific time like the server reads them.
  */
-export async function earnProgress(): Promise<{ settledTrips: number }> {
-  const { count } = await supabase
-    .from("trips")
-    .select("id", { count: "exact", head: true })
-    .eq("status", "settled");
-  return { settledTrips: count ?? 0 };
+export function useSeasons(): Record<string, boolean> {
+  const [live, setLive] = useState<Record<string, boolean>>(() => {
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", month: "2-digit", day: "2-digit" }).format(new Date());
+    return Object.fromEntries(SEASONS.map((s) => [s.id, seasonWindowOpen(s.starts, s.ends, today)]));
+  });
+  useEffect(() => {
+    let alive = true;
+    void supabase.rpc("wardrobe_seasons").then(({ data, error }) => {
+      if (!alive || error || !Array.isArray(data)) return;
+      setLive((was) => ({ ...was, ...Object.fromEntries((data as { id: string; live: boolean }[]).map((r) => [r.id, !!r.live])) }));
+    });
+    return () => { alive = false; };
+  }, []);
+  return live;
 }

@@ -5,8 +5,8 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import Animated, { Easing, cancelAnimation, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming, type SharedValue } from "react-native-reanimated";
 import Svg, { G, Rect } from "react-native-svg";
 import { useReducedMotion } from "../motion/useReducedMotion";
-import { OUTFIT_LAYERS } from "./outfits.generated";
-import { BUST_VIEWBOX, Defs_, Ears, EYE_CY, Eyes, FULL_VIEWBOX, Head, Legs, Mane, BodyFill, NeckStripes, Outline, Shadow, Sparkles, SweatDrop, Tail, TAIL_ROOT, Tuft, Zs } from "./parts";
+import { OUTFIT_LAYERS, flatTone } from "./outfits.generated";
+import { BUST_TALL_VIEWBOX, BUST_VIEWBOX, Defs_, Ears, EYE_CY, Eyes, FULL_VIEWBOX, Head, Legs, Mane, BodyFill, NeckStripes, Outline, Shadow, Sparkles, SweatDrop, Tail, TAIL_ROOT, TrimLine, Tuft, Zs } from "./parts";
 
 const AG = Animated.createAnimatedComponent(G);
 const ARect = Animated.createAnimatedComponent(Rect);
@@ -17,6 +17,12 @@ const BLINKING: ZebraMood[] = ["hi", "worried", "wink"];
 
 export type ZebraProps = {
   variant?: "full" | "bust";
+  /**
+   * Bust only: crop lower, the way the wardrobe boards do, so an item hanging from the
+   * neck is in the picture. For anywhere an outfit is the subject (closet, shop, the
+   * unlock overlay); avatars and pills keep the ordinary bust.
+   */
+  tall?: boolean;
   mood?: ZebraMood;
   /** Full only: members in the dazzle and how many are done. */
   members?: number;
@@ -28,6 +34,8 @@ export type ZebraProps = {
   striped?: boolean;
   /** What this zebra is wearing: one item each in head, faceneck and body. */
   outfit?: Outfit | null;
+  /** Draw the outfit as one flat shape: how a locked milestone shows the item it unlocks. */
+  silhouette?: boolean;
   /** Rendered width; height follows the viewBox. */
   size?: number;
   animate?: { blink?: boolean; bob?: boolean; swish?: boolean; dance?: boolean; sparkles?: boolean };
@@ -59,9 +67,9 @@ export type ZebraProps = {
  *  - the z's float the same way.
  * Opacity crossfades stay on the G (opacity is a native prop).
  */
-export function Zebra({ variant = "full", mood = "hi", members = 6, done = 0, striped, outfit, size = 244, animate, tailUp, accessibilityLabel, decorative, style }: ZebraProps) {
+export function Zebra({ variant = "full", tall, mood = "hi", members = 6, done = 0, striped, outfit, silhouette, size = 244, animate, tailUp, accessibilityLabel, decorative, style }: ZebraProps) {
   const reduced = useReducedMotion();
-  const vb = variant === "bust" ? BUST_VIEWBOX : FULL_VIEWBOX;
+  const vb = variant === "bust" ? (tall ? BUST_TALL_VIEWBOX : BUST_VIEWBOX) : FULL_VIEWBOX;
   const scale = size / vb.w;
   const height = size * (vb.h / vb.w);
   // Outline stays crisp at small sizes: thicker strokes below ~200 px.
@@ -72,18 +80,24 @@ export function Zebra({ variant = "full", mood = "hi", members = 6, done = 0, st
   const d = striped === undefined ? done : (striped ? ZEBRA_STRIPE.six.length : 0);
   const stripes = useMemo(() => stripeLayout(m, d), [m, d]);
   const allIn = m > 0 && d >= m;
-  // What it's wearing, in paint order. The torso and skirt go inside the body layer;
-  // the hood, throat, face and head go above the blinking eyes, or glasses would sit
-  // behind them.
+  // What it's wearing, in paint order. The torso, the skirt and anything slung in front of
+  // the body go inside the body layer; the hood, throat, face and head go above the
+  // blinking eyes, or glasses would sit behind them.
   const look = useMemo(() => outfitLayers(outfit), [outfit]);
   const clipId = variant === "bust" ? "url(#zs-neck)" : "url(#zs-body)";
+  const tone = useMemo(() => (silhouette ? flatTone(z.silhouette) : undefined), [silhouette]);
   const wears = (spec: OutfitLayerSpec) => {
     const Art = OUTFIT_LAYERS[spec.id];
     // `hood` has no master yet (the pack ships the hoodie torso only), so it draws nothing
-    return Art ? <G key={spec.id}>{Art({ k: sw, clip: clipId, black: fonts.black })}</G> : null;
+    return Art ? <G key={spec.id}>{Art({ k: sw, clip: clipId, black: fonts.black, c: tone })}</G> : null;
   };
   const worn = (order: number) => look.filter((l) => l.drawOrder === order).map(wears);
+  // a cape hangs behind everything, the tail included, so it gets a layer of its own
+  const behind = look.filter((l) => l.drawOrder === 0);
   const overEyes = look.filter((l) => l.drawOrder >= 3);
+  // Gold stripe trim is drawn here, from the zebra's own stripes, and only on a zebra
+  // that is Done. Not Done, it draws nothing at all: it must never look like stripes.
+  const trimmed = variant === "full" && allIn && look.some((l) => l.layer === "trim");
   const hasExtras = mood === "worried" || mood === "sleepy" || !!animate?.sparkles || (allIn && mood === "starry");
   const up = tailUp ?? (variant === "full" && mood === "starry");
   // a viewBox point → pixels inside this component (for transformOrigin)
@@ -170,6 +184,10 @@ export function Zebra({ variant = "full", mood = "hi", members = 6, done = 0, st
       accessibilityElementsHidden={decorative}
       importantForAccessibility={decorative ? "no-hide-descendants" : "auto"}
     >
+      {/* layer 0: anything worn behind the body and the tail (the cape) */}
+      {behind.length ? (
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>{layer(behind.map(wears))}</View>
+      ) : null}
       {/* layer 1 (behind the body): the tail, rotated as a view about the tail root */}
       {variant === "full" ? (
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { transformOrigin: [tailOx, tailOy, 0] }, tailStyle]}>
@@ -182,7 +200,7 @@ export function Zebra({ variant = "full", mood = "hi", members = 6, done = 0, st
         {variant === "full" ? (
           <>
             <Shadow />
-            <Legs sw={sw} />
+            <Legs sw={sw} trim={trimmed} trimFill={silhouette ? z.silhouette : undefined} />
           </>
         ) : null}
         <Mane sw={sw} />
@@ -196,6 +214,7 @@ export function Zebra({ variant = "full", mood = "hi", members = 6, done = 0, st
         {/* torso items clip to the body (or the neck on a bust), under the outline */}
         {worn(1)}
         <Outline bust={variant === "bust"} sw={sw} />
+        {trimmed ? <TrimLine sw={sw} fill={silhouette ? z.silhouette : undefined} /> : null}
         {worn(2)}
         <G>
           <Ears mood={mood} sw={sw} />

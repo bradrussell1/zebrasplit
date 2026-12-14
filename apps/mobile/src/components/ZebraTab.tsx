@@ -1,12 +1,14 @@
 import {
-  COSMETICS, EARN_RULES, SLOT_LABELS, OUTFIT_SLOTS, cosmeticById, hiddenByHood, hoodIsUp,
-  outfitDescription, type CosmeticDef, type OutfitSlot, type ZebraMood,
+  CHIP_SEPARATOR, COSMETICS, SLOT_LABELS, OUTFIT_SLOTS, cosmeticById, hiddenByHood, hoodIsUp,
+  outfitDescription, showcaseVariant, type CosmeticDef, type OutfitSlot, type ZebraMood,
 } from "@bunktab/core";
 import { color, palette, radius, shadow, size, space } from "@bunktab/theme";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
-import { Button, Card, HeroCard, InsetPanel, Press, SegmentedControl, Zebra, ZText, haptic, useToast } from "@/ui";
-import { earnProgress, useWardrobe } from "@/lib/wardrobe";
+import { Button, HeroCard, InsetPanel, Press, SegmentedControl, Zebra, ZText, haptic, useToast } from "@/ui";
+import { MilestonesList } from "@/components/MilestonesList";
+import { useMilestones } from "@/lib/milestones";
+import { useWardrobe } from "@/lib/wardrobe";
 
 /**
  * The Zebra tab: the stage, the mood preview and the wardrobe.
@@ -24,6 +26,10 @@ import { earnProgress, useWardrobe } from "@/lib/wardrobe";
  *
  * Moods here are a preview and are never saved — a zebra's mood in a herd follows the
  * money and the Done gate, not a preference.
+ *
+ * Under the wardrobe is the Milestones list: every outfit that is earned rather than
+ * bought, grouped the way the drop 2 board groups them, with what it takes and how far
+ * along you are. The server decides what is achieved; this only shows it.
  */
 /** The Closet board's order. */
 const MOODS: ZebraMood[] = ["hi", "happy", "wink", "sleepy", "starry", "love", "worried"];
@@ -34,10 +40,8 @@ export function ZebraTab({ loadingSlot }: { loadingSlot?: ReactNode }) {
   const [slot, setSlot] = useState<OutfitSlot>("head");
   const [mood, setMood] = useState<ZebraMood>("happy");
   const [tryOn, setTryOn] = useState<string | null>(null);
-  const [settledTrips, setSettledTrips] = useState(0);
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => { void earnProgress().then((p) => setSettledTrips(p.settledTrips)); }, []);
+  const milestones = useMilestones();
 
   if (loading) return <>{loadingSlot ?? null}</>;
 
@@ -54,7 +58,7 @@ export function ZebraTab({ loadingSlot }: { loadingSlot?: ReactNode }) {
    */
   function tagFor(c: CosmeticDef): { label: string; tone: "wearing" | "own" } {
     if (staged[c.slot] === c.id) return { label: hooded && c.slot === "head" ? "Under the hood" : "Wearing", tone: "wearing" };
-    return { label: c.status === "earned" ? "Earned · Wear" : "Wear", tone: "own" };
+    return { label: c.status === "earned" ? `Earned${CHIP_SEPARATOR}Wear` : "Wear", tone: "own" };
   }
 
   async function tap(c: CosmeticDef) {
@@ -148,8 +152,9 @@ export function ZebraTab({ loadingSlot }: { loadingSlot?: ReactNode }) {
                 style={[styles.tile, tag.tone === "wearing" ? styles.tileOn : null]}
               >
                 <Zebra
-                  variant={c.slot === "body" ? "full" : "bust"}
-                  size={c.slot === "body" ? 76 : 72}
+                  variant={showcaseVariant(c)}
+                  tall
+                  size={showcaseVariant(c) === "full" ? 76 : 72}
                   striped
                   mood="hi"
                   outfit={{ [c.slot]: c.id }}
@@ -164,27 +169,8 @@ export function ZebraTab({ loadingSlot }: { loadingSlot?: ReactNode }) {
           })}
         </View>
 
-        {/* how the earned items are earned */}
-        <Card style={styles.earn}>
-          <ZText variant="overline" color={color.textMuted}>Earned Outfits</ZText>
-          {Object.entries(EARN_RULES).map(([rule, id]) => {
-            const c = cosmeticById(id);
-            if (!c) return null;
-            const got = owned.has(c.id);
-            return (
-              <View key={rule} style={styles.earnRow}>
-                <Zebra variant="bust" size={40} striped mood="happy" outfit={{ [c.slot]: c.id }} decorative />
-                <View style={styles.flex}>
-                  <ZText variant="bodyStrong">{c.name}</ZText>
-                  <ZText variant="caption" color={color.textMuted}>
-                    {rule === "first_trip" ? "Settle your first trip" : `Settle five trips · ${settledTrips} of 5`}
-                  </ZText>
-                </View>
-                {got ? <ZText variant="captionStrong">Earned</ZText> : null}
-              </View>
-            );
-          })}
-        </Card>
+        {/* milestones: every outfit that is earned, what it takes, and how far along you are */}
+        <MilestonesList rows={milestones.rows} />
 
         <InsetPanel style={styles.soon}>
           <ZText variant="caption" color={color.textSecondary}>
@@ -210,8 +196,6 @@ const styles = StyleSheet.create({
     borderWidth: 2, borderColor: "transparent",
   },
   tileOn: { borderColor: palette.volt },
-  earn: { gap: space[10] },
-  earnRow: { flexDirection: "row", alignItems: "center", gap: space[12] },
   soon: { paddingVertical: space[10] },
   empty: { marginTop: space[8] },
 });

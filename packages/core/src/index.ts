@@ -15,3 +15,4 @@ export * from "./faq";
 export * from "./payments";
 export * from "./herd";
 export * from "./outfits";
+export * from "./milestones";

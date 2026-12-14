@@ -6,6 +6,7 @@ import { Linking, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActionSheet, Banner, Button, Card, Confetti, CountUp, Dance, HeroCard, Icon, InsetPanel, PayZipButton, PersonPill, PlatformChip, PlatformMark, Press, Rise, ScreenBackground, StatusPill, TextLink, Toggle, TopBar, Zebra, ZebraFarewell, ZText, haptic, ScreenSkeleton, useToast } from "@/ui";
 import { useAuth } from "@/lib/auth";
+import { beginPaymentHandoff, requestUnlockCheck } from "@/lib/milestones";
 import { isNetworkError, supabase } from "@/lib/supabase";
 import { activeMembers, memberName, useTrip } from "@/lib/trips";
 
@@ -142,6 +143,8 @@ export default function CloseoutScreen() {
   const requestable = requestPlan.requests;
 
   async function open(link: { app: string; web: string }) {
+    // no unlock overlay while someone is being handed to Venmo, Cash App or PayPal
+    beginPaymentHandoff();
     const can = await Linking.canOpenURL(link.app).catch(() => false);
     await Linking.openURL(can ? link.app : link.web);
   }
@@ -150,6 +153,7 @@ export default function CloseoutScreen() {
     const { error: e } = await supabase.rpc("set_done", { p_trip: trip.id, p_done: v });
     if (e) setError(friendly(e.message));
     await reload(); setBusyDone(false);
+    if (v && !e) requestUnlockCheck();
   }
   // the creator closes out for everyone: every remaining member is marked Done and told
   async function closeOutRemaining() {
@@ -158,6 +162,7 @@ export default function CloseoutScreen() {
     if (e) setError(friendly(e.message));
     await reload();
     setClosingOut(false);
+    if (!e) requestUnlockCheck();
   }
   // one nudge per person per day: the database dedupes (notification_log) and says so
   async function nudgeMember(uid: string, name: string) {
@@ -179,6 +184,8 @@ export default function CloseoutScreen() {
   async function mark(sid: string, action: "mark_paid" | "unmark" | "confirm") {
     const { error: e } = await supabase.rpc("mark_settlement", { p_settlement: sid, p_action: action });
     if (e) setError(friendly(e.message)); reload();
+    // a payment marked can earn something; look once the button's own animation has played
+    if (!e && action !== "unmark") requestUnlockCheck(1800);
   }
   // the payer picks the platform; the database records it so the choice survives a reopen
   async function pickPlatform(sid: string, platform: PayPlatform) {

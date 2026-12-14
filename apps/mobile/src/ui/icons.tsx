@@ -3,7 +3,7 @@ import Svg, { Circle, Line, Path, Polyline } from "react-native-svg";
 
 export type IconName = "chevronLeft" | "chevronRight" | "chevronDown" | "chevronUp" | "plus" | "search" | "person" | "more" | "camera" | "check" | "close" | "link" | "moon" | "send" | "share" | "bell"
   | "plane" | "bed" | "home" | "utensils" | "cocktail" | "bag" | "dish" | "cart" | "bottle" | "car" | "parking" | "ticket" | "tag" | "arrowUpRight" | "trash" | "wifiOff"
-  | "receipt" | "equals" | "dollar" | "forkKnife" | "minus" | "pencil";
+  | "receipt" | "equals" | "dollar" | "forkKnife" | "minus" | "pencil" | "lock";
 
 /**
  * The app's stroke icons, 24-unit viewBox, ink by default, 1.8–2.4 stroke
@@ -23,6 +23,7 @@ export function Icon({ name, size = 22, color: c = color.text, stroke = 2 }: { n
       {name === "more" && <><Circle cx="6" cy="12" r="1.6" fill={c} /><Circle cx="12" cy="12" r="1.6" fill={c} /><Circle cx="18" cy="12" r="1.6" fill={c} /></>}
       {name === "camera" && <><Path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10H4z" {...common} /><Circle cx="12" cy="13.3" r="3.2" {...common} /></>}
       {name === "check" && <Polyline points="5 12.5 10 17.5 19 7" {...common} />}
+      {name === "lock" && <><Path d="M6 11h12v9H6z" {...common} /><Path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3" {...common} /></>}
       {name === "close" && <><Line x1="6" y1="6" x2="18" y2="18" {...common} /><Line x1="18" y1="6" x2="6" y2="18" {...common} /></>}
       {name === "link" && <><Path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2" {...common} /><Path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2" {...common} /></>}
       {name === "moon" && <Path d="M14.5 3.5a8.5 8.5 0 1 0 6 14.5A9 9 0 0 1 14.5 3.5z" {...common} />}
