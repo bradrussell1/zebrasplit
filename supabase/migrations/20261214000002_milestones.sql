@@ -829,22 +829,23 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
--- 11. Backfill: a job, with a dry run
+-- 11. Backfill
 --
--- Everyone gets what they have already earned, but not as a side effect of this
--- migration. Granting to every account at once is the one step here that people
--- will see (an unlock overlay the next time they open the app), so it is a job
--- somebody runs on purpose, after looking at what it would do:
+-- Everyone gets what they have already earned. It runs as this migration applies
+-- (the last statement below), so once this is merged the work is live for people
+-- who joined before it as much as for people who join after.
+--
+-- It is also a function, because it is worth being able to ask first and to run
+-- again:
 --
 --   select * from private.milestone_backfill();        -- dry run: what would be granted
---   select * from private.milestone_backfill(false);   -- do it
+--   select * from private.milestone_backfill(false);   -- grant
 --
 -- The dry run is a pure read. The real run is the same evaluation the triggers
--- use, so it is safe to run again and grants nothing twice; each person is
--- evaluated in their own exception block, so one odd account cannot stop the
--- rest. Until it is run, the triggers above still catch people up one event at
--- a time. The app shows at most three unlock overlays in a session and folds the
--- others into "+N more in your closet", so a long-standing account is not buried.
+-- use, so running it again grants nothing twice; each person is evaluated in
+-- their own exception block, so one odd account cannot stop the rest. The app
+-- shows at most three unlock overlays in a session and folds the others into
+-- "+N more in your closet", so a long-standing account is not buried.
 -- ---------------------------------------------------------------------------
 create or replace function private.milestone_backfill(p_dry_run boolean default true)
 returns table (milestone text, to_grant int, already_achieved int)
@@ -890,4 +891,15 @@ end $$;
 revoke all on function private.milestone_backfill(boolean) from public, anon, authenticated;
 
 comment on function private.milestone_backfill(boolean) is
-  'One-time catch-up for accounts that predate the milestone engine. Dry run by default: select * from private.milestone_backfill(); then select * from private.milestone_backfill(false);';
+  'Catch-up for accounts that predate the milestone engine. Ran once as the migration applied; safe to run again. Dry run by default: select * from private.milestone_backfill(); grant with select * from private.milestone_backfill(false);';
+
+-- Run it. The counts land in the migration's output, one line per milestone.
+do $$
+declare r record; v_total int := 0;
+begin
+  for r in select * from private.milestone_backfill(false) loop
+    v_total := v_total + r.to_grant;
+    raise notice 'milestone backfill: % granted to % people', r.milestone, r.to_grant;
+  end loop;
+  raise notice 'milestone backfill: % grants in all', v_total;
+end $$;
