@@ -350,10 +350,12 @@ Notes worth knowing:
 - `expense_history` holds trip-level events too, so `expense_id` is nullable. It is also
   the record of who tapped Done (`done.set`, with the actor), which is how the milestone
   engine tells a tap from an owner's force close-out.
-- `expenses.source` (`manual` / `receipt_scan`) is a generated column; `trips.close_out_at`
+- `expenses.source` (`manual` / `receipt_scan`) is a generated column, true only when the
+  expense points at a receipt; `trips.close_out_at`
   is set only by the server, the first time the settle-up plan is drawn, and cleared when
-  a late expense reopens the trip; `users.acquisition_trip_id` is the first Dazzle a
-  person was ever on.
+  a late expense reopens the trip; `settlements.planned_at` is the close-out a payment
+  was planned in, which is what "paid within 24 hours" is measured from;
+  `users.acquisition_trip_id` is the first Dazzle a person was ever on.
 - `user_milestones` is readable only by its owner and writable by nobody through the API.
 
 ### Security
