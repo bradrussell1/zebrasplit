@@ -1,27 +1,46 @@
-Type,Reference Name,Product ID,Display Name,Description,Price (USD),Slot,Grants
-Non-Consumable,Cosmetic - Flat brim hat,com.zebrasplit.cosmetic.flatbrim,Flat brim hat,"Flat brim hat for your zebra, kept for good.",0.99,Head,flatbrim
-Non-Consumable,Cosmetic - Mohawk,com.zebrasplit.cosmetic.mohawk,Mohawk,"Mohawk for your zebra, kept for good.",0.99,Head,mohawk
-Non-Consumable,Cosmetic - Crown,com.zebrasplit.cosmetic.crown,Crown,"Crown for your zebra, kept for good.",0.99,Head,crown
-Non-Consumable,Cosmetic - Blue cap,com.zebrasplit.cosmetic.cap_blue,Blue cap,"Blue cap for your zebra, kept for good.",0.99,Head,cap_blue
-Non-Consumable,Cosmetic - Green cap,com.zebrasplit.cosmetic.cap_green,Green cap,"Green cap for your zebra, kept for good.",0.99,Head,cap_green
-Non-Consumable,Cosmetic - Purple cap,com.zebrasplit.cosmetic.cap_purple,Purple cap,"Purple cap for your zebra, kept for good.",0.99,Head,cap_purple
-Non-Consumable,Cosmetic - Red cap,com.zebrasplit.cosmetic.cap_red,Red cap,"Red cap for your zebra, kept for good.",0.99,Head,cap_red
-Non-Consumable,Cosmetic - Viking helmet,com.zebrasplit.cosmetic.viking,Viking helmet,"Viking helmet for your zebra, kept for good.",0.99,Head,viking
-Non-Consumable,Cosmetic - Spectacles,com.zebrasplit.cosmetic.specs,Spectacles,"Spectacles for your zebra, kept for good.",0.99,Face and neck,specs
-Non-Consumable,Cosmetic - Star shades,com.zebrasplit.cosmetic.stars,Star shades,"Star shades for your zebra, kept for good.",0.99,Face and neck,stars
-Non-Consumable,Cosmetic - Ski goggles,com.zebrasplit.cosmetic.goggles,Ski goggles,"Ski goggles for your zebra, kept for good.",0.99,Face and neck,goggles
-Non-Consumable,Cosmetic - Gold chain,com.zebrasplit.cosmetic.chain,Gold chain,"Gold chain for your zebra, kept for good.",0.99,Face and neck,chain
-Non-Consumable,Cosmetic - Lei,com.zebrasplit.cosmetic.lei,Lei,"Lei for your zebra, kept for good.",0.99,Face and neck,lei
-Non-Consumable,Cosmetic - Heart shades,com.zebrasplit.cosmetic.hearts,Heart shades,"Heart shades for your zebra, kept for good.",0.99,Face and neck,hearts
-Non-Consumable,Cosmetic - Hoodie,com.zebrasplit.cosmetic.hoodie,Hoodie,"Hoodie for your zebra, kept for good.",0.99,Body,hoodie
-Non-Consumable,Cosmetic - Jersey,com.zebrasplit.cosmetic.jersey,Jersey,"Jersey for your zebra, kept for good.",0.99,Body,jersey
-Non-Consumable,Cosmetic - Suit and tie,com.zebrasplit.cosmetic.suit,Suit and tie,"Suit and tie for your zebra, kept for good.",0.99,Body,suit
-Non-Consumable,Cosmetic - Flannel,com.zebrasplit.cosmetic.flannel,Flannel,"Flannel for your zebra, kept for good.",0.99,Body,flannel
-Non-Consumable,Cosmetic - Skirt,com.zebrasplit.cosmetic.skirt,Skirt,"Skirt for your zebra, kept for good.",0.99,Body,skirt
-Non-Consumable,Cosmetic - Blue jersey,com.zebrasplit.cosmetic.jersey_blue,Blue jersey,"Blue jersey for your zebra, kept for good.",0.99,Body,jersey_blue
-Non-Consumable,Cosmetic - Green jersey,com.zebrasplit.cosmetic.jersey_green,Green jersey,"Green jersey for your zebra, kept for good.",0.99,Body,jersey_green
-Non-Consumable,Cosmetic - Purple jersey,com.zebrasplit.cosmetic.jersey_purple,Purple jersey,"Purple jersey for your zebra, kept for good.",0.99,Body,jersey_purple
-Non-Consumable,Cosmetic - Red jersey,com.zebrasplit.cosmetic.jersey_red,Red jersey,"Red jersey for your zebra, kept for good.",0.99,Body,jersey_red
-Non-Consumable,Pack - Bachelorette pack,com.zebrasplit.pack.bachelorette,Bachelorette pack,"Sash, skirt and tiara for the bride's zebra.",2.99,Pack,sash + skirt + tiara
-Non-Consumable,Pack - Jersey pack,com.zebrasplit.pack.jersey,Jersey pack,"All four jerseys: blue, green, purple, red.",2.99,Pack,jersey_blue + jersey_green + jersey_purple + jersey_red
-Non-Consumable,Pack - Hat pack,com.zebrasplit.pack.hat,Hat pack,"All four caps: blue, green, purple and red.",2.99,Pack,cap_blue + cap_green + cap_purple + cap_red
+Type,Reference Name,Product ID,Display Name,Description,Price (USD),Slot,Grants,Status,Season
+Non-Consumable,Cosmetic - Flat brim hat,com.zebrasplit.cosmetic.flatbrim,Flat brim hat,"Flat brim hat for your zebra, kept for good.",0.99,Head,flatbrim,live,
+Non-Consumable,Cosmetic - Mohawk,com.zebrasplit.cosmetic.mohawk,Mohawk,"Mohawk for your zebra, kept for good.",0.99,Head,mohawk,live,
+Non-Consumable,Cosmetic - Crown,com.zebrasplit.cosmetic.crown,Crown,"Crown for your zebra, kept for good.",0.99,Head,crown,live,
+Non-Consumable,Cosmetic - Blue cap,com.zebrasplit.cosmetic.cap_blue,Blue cap,"Blue cap for your zebra, kept for good.",0.99,Head,cap_blue,live,
+Non-Consumable,Cosmetic - Green cap,com.zebrasplit.cosmetic.cap_green,Green cap,"Green cap for your zebra, kept for good.",0.99,Head,cap_green,live,
+Non-Consumable,Cosmetic - Purple cap,com.zebrasplit.cosmetic.cap_purple,Purple cap,"Purple cap for your zebra, kept for good.",0.99,Head,cap_purple,live,
+Non-Consumable,Cosmetic - Red cap,com.zebrasplit.cosmetic.cap_red,Red cap,"Red cap for your zebra, kept for good.",0.99,Head,cap_red,live,
+Non-Consumable,Cosmetic - Viking helmet,com.zebrasplit.cosmetic.viking,Viking helmet,"Viking helmet for your zebra, kept for good.",0.99,Head,viking,live,
+Non-Consumable,Cosmetic - Spectacles,com.zebrasplit.cosmetic.specs,Spectacles,"Spectacles for your zebra, kept for good.",0.99,Face and neck,specs,live,
+Non-Consumable,Cosmetic - Star shades,com.zebrasplit.cosmetic.stars,Star shades,"Star shades for your zebra, kept for good.",0.99,Face and neck,stars,live,
+Non-Consumable,Cosmetic - Ski goggles,com.zebrasplit.cosmetic.goggles,Ski goggles,"Ski goggles for your zebra, kept for good.",0.99,Face and neck,goggles,live,
+Non-Consumable,Cosmetic - Gold chain,com.zebrasplit.cosmetic.chain,Gold chain,"Gold chain for your zebra, kept for good.",0.99,Face and neck,chain,live,
+Non-Consumable,Cosmetic - Lei,com.zebrasplit.cosmetic.lei,Lei,"Lei for your zebra, kept for good.",0.99,Face and neck,lei,live,
+Non-Consumable,Cosmetic - Heart shades,com.zebrasplit.cosmetic.hearts,Heart shades,"Heart shades for your zebra, kept for good.",0.99,Face and neck,hearts,live,
+Non-Consumable,Cosmetic - Hoodie,com.zebrasplit.cosmetic.hoodie,Hoodie,"Hoodie for your zebra, kept for good.",0.99,Body,hoodie,live,
+Non-Consumable,Cosmetic - Jersey,com.zebrasplit.cosmetic.jersey,Jersey,"Jersey for your zebra, kept for good.",0.99,Body,jersey,live,
+Non-Consumable,Cosmetic - Suit and tie,com.zebrasplit.cosmetic.suit,Suit and tie,"Suit and tie for your zebra, kept for good.",0.99,Body,suit,live,
+Non-Consumable,Cosmetic - Flannel,com.zebrasplit.cosmetic.flannel,Flannel,"Flannel for your zebra, kept for good.",0.99,Body,flannel,live,
+Non-Consumable,Cosmetic - Skirt,com.zebrasplit.cosmetic.skirt,Skirt,"Skirt for your zebra, kept for good.",0.99,Body,skirt,live,
+Non-Consumable,Cosmetic - Blue jersey,com.zebrasplit.cosmetic.jersey_blue,Blue jersey,"Blue jersey for your zebra, kept for good.",0.99,Body,jersey_blue,live,
+Non-Consumable,Cosmetic - Green jersey,com.zebrasplit.cosmetic.jersey_green,Green jersey,"Green jersey for your zebra, kept for good.",0.99,Body,jersey_green,live,
+Non-Consumable,Cosmetic - Purple jersey,com.zebrasplit.cosmetic.jersey_purple,Purple jersey,"Purple jersey for your zebra, kept for good.",0.99,Body,jersey_purple,live,
+Non-Consumable,Cosmetic - Red jersey,com.zebrasplit.cosmetic.jersey_red,Red jersey,"Red jersey for your zebra, kept for good.",0.99,Body,jersey_red,live,
+Non-Consumable,Cosmetic - Rainbow beanie,com.zebrasplit.cosmetic.rainbow_beanie,Rainbow beanie,"Rainbow beanie for your zebra, kept for good.",0.99,Head,rainbow_beanie,NEW in drop 2,
+Non-Consumable,Cosmetic - Chef hat,com.zebrasplit.cosmetic.chef_hat,Chef hat,"Chef hat for your zebra, kept for good.",0.99,Head,chef_hat,NEW in drop 2,
+Non-Consumable,Cosmetic - Bucket hat,com.zebrasplit.cosmetic.bucket_hat,Bucket hat,"Bucket hat for your zebra, kept for good.",0.99,Head,bucket_hat,NEW in drop 2,
+Non-Consumable,Cosmetic - Cowboy hat,com.zebrasplit.cosmetic.cowboy_hat,Cowboy hat,"Cowboy hat for your zebra, kept for good.",0.99,Head,cowboy_hat,NEW in drop 2,
+Non-Consumable,Cosmetic - Flower crown,com.zebrasplit.cosmetic.flower_crown,Flower crown,"Flower crown for your zebra, kept for good.",0.99,Head,flower_crown,NEW in drop 2,
+Non-Consumable,Cosmetic - Holiday hat,com.zebrasplit.cosmetic.holiday_hat,Holiday hat,"Holiday hat for your zebra, kept for good.",0.99,Head,holiday_hat,NEW in drop 2,winter
+Non-Consumable,Cosmetic - Beret,com.zebrasplit.cosmetic.beret,Beret,"Beret for your zebra, kept for good.",0.99,Head,beret,NEW in drop 2,
+Non-Consumable,Cosmetic - Visor,com.zebrasplit.cosmetic.visor,Visor,"Visor for your zebra, kept for good.",0.99,Head,visor,NEW in drop 2,
+Non-Consumable,Cosmetic - Bow tie,com.zebrasplit.cosmetic.bow_tie,Bow tie,"Bow tie for your zebra, kept for good.",0.99,Face and neck,bow_tie,NEW in drop 2,
+Non-Consumable,Cosmetic - Snorkel mask,com.zebrasplit.cosmetic.snorkel_mask,Snorkel mask,"Snorkel mask for your zebra, kept for good.",0.99,Face and neck,snorkel_mask,NEW in drop 2,summer
+Non-Consumable,Cosmetic - Camera,com.zebrasplit.cosmetic.camera,Camera,"Camera for your zebra, kept for good.",0.99,Face and neck,camera,NEW in drop 2,
+Non-Consumable,Cosmetic - Track suit,com.zebrasplit.cosmetic.track_suit,Track suit,"Track suit for your zebra, kept for good.",0.99,Body,track_suit,NEW in drop 2,
+Non-Consumable,Cosmetic - Rainbow jersey,com.zebrasplit.cosmetic.rainbow_jersey,Rainbow jersey,"Rainbow jersey for your zebra, kept for good.",0.99,Body,rainbow_jersey,NEW in drop 2,
+Non-Consumable,Cosmetic - Hawaiian shirt,com.zebrasplit.cosmetic.hawaiian_shirt,Hawaiian shirt,"Hawaiian shirt for your zebra, kept for good.",0.99,Body,hawaiian_shirt,NEW in drop 2,summer
+Non-Consumable,Cosmetic - Puffer vest,com.zebrasplit.cosmetic.puffer_vest,Puffer vest,"Puffer vest for your zebra, kept for good.",0.99,Body,puffer_vest,NEW in drop 2,
+Non-Consumable,Cosmetic - Life vest,com.zebrasplit.cosmetic.life_vest,Life vest,"Life vest for your zebra, kept for good.",0.99,Body,life_vest,NEW in drop 2,
+Non-Consumable,Cosmetic - Holiday sweater,com.zebrasplit.cosmetic.holiday_sweater,Holiday sweater,"Holiday sweater for your zebra, for keeps.",0.99,Body,holiday_sweater,NEW in drop 2,winter
+Non-Consumable,Cosmetic - Apron,com.zebrasplit.cosmetic.apron,Apron,"Apron for your zebra, kept for good.",0.99,Body,apron,NEW in drop 2,
+Non-Consumable,Pack - Bachelorette pack,com.zebrasplit.pack.bachelorette,Bachelorette pack,"Sash, skirt, tiara and a flower crown.",2.99,Pack,sash + skirt + tiara + flower_crown,live,
+Non-Consumable,Pack - Jersey pack,com.zebrasplit.pack.jersey,Jersey pack,"All four jerseys: blue, green, purple, red.",2.99,Pack,jersey_blue + jersey_green + jersey_purple + jersey_red,live,
+Non-Consumable,Pack - Hat pack,com.zebrasplit.pack.hat,Hat pack,"All four caps: blue, green, purple and red.",2.99,Pack,cap_blue + cap_green + cap_purple + cap_red,live,
+Non-Consumable,Pack - Rainbow pack,com.zebrasplit.pack.rainbow,Rainbow pack,Rainbow beanie and rainbow jersey.,1.49,Pack,rainbow_beanie + rainbow_jersey,NEW in drop 2,

@@ -5,7 +5,8 @@ designed in September 2026 under the name Checkm8. That document is kept as hist
 where the two disagree, this one is right.
 
 Written from the code and the migrations rather than from intent, so it describes
-what runs. Last reconciled 19 October 2026.
+what runs. Last reconciled 19 October 2026; sections 10a and 13 updated 14 December
+2026 for wardrobe drop 2 and milestones.
 
 ---
 
@@ -238,6 +239,61 @@ scheduled Edge Function.
 
 ---
 
+## 10a. The zebra's wardrobe, and milestones
+
+Every person has a zebra, and everyone in their Dazzles sees what it wears. An outfit
+is one item in each of three slots: **head**, **face & neck**, **body**. Outfits are
+the only thing Zebrasplit sells; splitting, stripes and settling are free.
+
+There are 66 items: 33 from launch and 33 from wardrobe drop 2 (December 2026). How an
+item is got is one of five things, and each has its own chip in the Shop:
+
+| How | Count | Chip | Rule |
+|---|--:|---|---|
+| Free | 6 | "Free" | Owned from sign-up |
+| Earned | 17 | "Earned \| first trip" (ink, volt text, a lock until earned) | Granted only by its milestone. **Never sold, never gifted.** |
+| Single | 34 | the store's price (volt) | $0.99 |
+| In a pack | 13 of those, plus 2 pack-only | the pack's name (blush) | Bachelorette, Jersey and Hat $2.99; Rainbow $1.49 |
+| Seasonal | 4 of the singles | "Summer drop" / "Winter drop" (white, ink outline) | On sale only while the drop is live; owners keep them. Out of season: "Back next summer" |
+
+Chip text joins its halves with " | ", never "·".
+
+Drawing rules that screens rely on: a top covers the chest only, so the striped barrel
+always shows; the hoodie's hood hides the head item without removing it; a cape hangs
+behind the body; the megaphone and the bride sash are face-and-neck items drawn across
+the body, so they go over any top. **Gold stripe trim is drawn only on a zebra that is
+Done**, so it can never pass for stripes that were not earned. Wardrobe surfaces draw
+the bust with a lower crop than avatars do, so that things hanging from the neck are
+in the picture.
+
+### Milestones
+
+Nineteen, in five groups (First trip, The herd, Mastery, Settling, Loyalty). Seventeen
+unlock an outfit; "first expense" unlocks nothing; "first gift" is registered but
+switched off until gifting exists. **No milestone depends on how much is spent or
+owed.**
+
+The database decides. Triggers on the rows the app's actions write (expenses, members,
+payments, the trip) recompute a person's progress from those rows and, when a target is
+reached, set `achieved_at` and put the item in their closet in the same transaction.
+Progress is recomputed, never incremented, so an edit or a delete cannot inflate a
+count; once achieved, a milestone stays achieved. A failure inside the engine is
+caught and logged and never stops an expense saving or a payment being marked.
+
+A trip counts towards the trip milestones only if it is a **qualifying settled trip**:
+at least two members with accounts, at least one expense over zero, every stripe in,
+close-out happened, every payment paid, and the close-out at least an hour after the
+trip was created. Those thresholds, and the 24-hour and 48-hour payment windows, are
+settings (`milestone_*` in `private.config`).
+
+The app shows milestones on the Zebra tab (item, what it takes, "n / target" for the
+countable ones) and announces a new unlock with an overlay: "Congrats! You've unlocked
+{item}", with "Wear it now" and "Not now". One overlay at a time, in the order earned,
+at most three per session; it waits for the expense sheet to close and is never shown
+during a hand-off to Venmo, Cash App or PayPal.
+
+---
+
 ## 11. Feedback
 
 Collected in two places, both writing through `submit_feedback` so neither caller can
@@ -279,7 +335,9 @@ because onboarding happens before there is a session.
 `users` · `trips` · `trip_members` · `invites` · `expenses` · `expense_payers` ·
 `expense_shares` · `expense_history` · `comments` · `settlements` · `payment_handles` ·
 `receipts` · `receipt_items` · `receipt_charges` · `receipt_item_claims` · `devices` ·
-`notification_log` · `client_events` · `feedback`
+`notification_log` · `client_events` · `feedback` · `cosmetics` · `cosmetic_packs` ·
+`user_cosmetics` · `user_outfit` · `outfit_history` · `purchases` · `drops` ·
+`milestones` · `user_milestones`
 
 Private schema: `private.config` (settings), `private.admins`.
 
@@ -289,7 +347,14 @@ Notes worth knowing:
   trigger, so readers use `display_name`.
 - `users.venmo_username` is a legacy mirror kept in step with the `venmo` row in
   `payment_handles` by a trigger, for older readers.
-- `expense_history` holds trip-level events too, so `expense_id` is nullable.
+- `expense_history` holds trip-level events too, so `expense_id` is nullable. It is also
+  the record of who tapped Done (`done.set`, with the actor), which is how the milestone
+  engine tells a tap from an owner's force close-out.
+- `expenses.source` (`manual` / `receipt_scan`) is a generated column; `trips.close_out_at`
+  is set only by the server, the first time the settle-up plan is drawn, and cleared when
+  a late expense reopens the trip; `users.acquisition_trip_id` is the first Dazzle a
+  person was ever on.
+- `user_milestones` is readable only by its owner and writable by nobody through the API.
 
 ### Security
 
