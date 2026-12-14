@@ -8,11 +8,10 @@
  * prompt names: undoing Done, a deleted expense, trips where nothing was owed, a late
  * payment, the medal going to every member.
  *
- * It needs the dev dependency @electric-sql/pglite:
- *   npm install -D @electric-sql/pglite --workspace=@bunktab/core
- * Without it the suite cannot run. On a developer's machine it is skipped with a warning;
- * in CI that is a failure, on purpose, because a database test that quietly passes with
- * no database is worse than none and this migration must not merge unexercised.
+ * It runs on the dev dependency @electric-sql/pglite. If that is ever missing the suite
+ * cannot run: on a developer's machine it is skipped with a warning; in CI that is a
+ * failure, on purpose, because a database test that quietly passes with no database is
+ * worse than none.
  *
  * The fixture below is deliberately small: only the columns and the two existing triggers
  * the engine relies on (the members_guard history, the owner's membership). It is not the
