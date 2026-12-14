@@ -11,6 +11,8 @@ export type SvgNode = { t: "path" | "ellipse" | "circle" | "rect" | "text"; a: R
 
 export const FULL_VIEWBOX = { x: 0, y: -8, w: 320, h: 330 } as const;
 export const BUST_VIEWBOX = { x: 30, y: -8, w: 200, h: 184 } as const;
+/** The wardrobe's bust: cropped 24 lower, as the outfit boards draw it, so neck items are in the picture. */
+export const BUST_TALL_VIEWBOX = { x: 30, y: -8, w: 200, h: 208 } as const;
 export type ViewBox = typeof FULL_VIEWBOX | typeof BUST_VIEWBOX;
 
 export const BODY_PATH = "M124 140 C114 168 110 196 116 222 C122 246 138 258 160 258 L232 258 C258 258 274 240 274 212 C274 186 258 168 236 168 L206 168 C192 168 184 150 186 124 L140 110 Z";
@@ -36,11 +38,16 @@ export const tail = (up: boolean, sw: number): SvgNode[] =>
     ? [path("M270 196 C290 190 300 166 296 146", stroke(5 * sw)), path("M288 152 C282 136 288 120 302 118 C310 130 310 146 298 156 Z", { fill: z.ink })]
     : [path("M270 196 C292 200 298 232 288 254", stroke(5 * sw)), path("M280 246 C270 262 276 282 290 286 C302 276 302 258 292 246 Z", { fill: z.ink })];
 
-export function legs(sw: number): SvgNode[] {
+/** Each leg's upper band, as [x, y]: the gold stripe trim edges these. */
+const LEG_BANDS = [[208, 262], [238, 258], [128, 262], [160, 266]] as const;
+
+export function legs(sw: number, trim = false): SvgNode[] {
   const legs = [[208, 226, 80], [238, 222, 84], [128, 226, 80], [160, 230, 76]] as const;
   const hooves = [[208, 290, 262, 276], [238, 290, 258, 272], [128, 290, 262, 276], [160, 290, 266, 280]] as const;
   return [
     ...legs.map(([x, y, h]) => rect(x, y, 26, h, 13, { fill: z.hide, stroke: z.ink, strokeWidth: 3.5 * sw })),
+    // gold stripe trim: a volt edge behind each upper leg band, under the band itself
+    ...(trim ? LEG_BANDS.map(([x, y]) => rect(x - 2, y - 3, 30, 13, 6.5, { fill: z.trim, stroke: z.ink, strokeWidth: 1.75 * sw })) : []),
     ...hooves.flatMap(([x, hoofY, s1, s2]) => [rect(x, hoofY, 26, 18, 9, { fill: z.ink }), rect(x, s1, 26, 7, 3.5, { fill: z.ink }), rect(x, s2, 26, 6, 3, { fill: z.ink })]),
   ];
 }
@@ -51,6 +58,14 @@ export const bodyFill = (bust: boolean): SvgNode[] => [path(bust ? NECK_PATH : B
 export const neckStripes = (bust: boolean, sw: number): SvgNode[] =>
   bust ? [path("M162 152 Q178 146 192 150", stroke(10 * sw))] : [path("M164 158 Q178 152 192 156 M114 190 Q130 184 146 188", stroke(10 * sw))];
 export const outline = (bust: boolean, sw: number): SvgNode[] => [path(bust ? NECK_PATH : BODY_PATH, { fill: "none", stroke: z.ink, strokeWidth: 3.5 * sw, strokeLinejoin: "round" })];
+
+/**
+ * Gold stripe trim: a thin volt line riding the barrel's outline. Only a Done zebra gets
+ * this and the leg edging, so the trim can never pass for stripes that were not earned.
+ */
+export const trimLine = (sw: number): SvgNode[] => [
+  path("M206 168 L236 168 C258 168 274 186 274 212 C274 240 258 258 232 258 L160 258", { stroke: z.trim, strokeWidth: 2.1 * sw, fill: "none", strokeLinecap: "round" }),
+];
 
 const DROOPY: ZebraMood[] = ["sleepy", "worried"];
 const BIG_CHEEKS: ZebraMood[] = ["happy", "starry", "love"];

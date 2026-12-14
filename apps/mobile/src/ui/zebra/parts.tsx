@@ -10,6 +10,12 @@ import { Circle, ClipPath, Defs, Ellipse, G, Path, Rect, Text as SvgText } from 
 
 export const FULL_VIEWBOX = { x: 0, y: -8, w: 320, h: 330 } as const;
 export const BUST_VIEWBOX = { x: 30, y: -8, w: 200, h: 184 } as const;
+/**
+ * The wardrobe's bust: the same space cropped 24 lower, which is how the outfit boards
+ * draw it. Anything that hangs from the neck (a medal, a lantern, the gold chain's
+ * pendant) sits between y 176 and y 200, below the ordinary bust's crop.
+ */
+export const BUST_TALL_VIEWBOX = { x: 30, y: -8, w: 200, h: 208 } as const;
 
 export const BODY_PATH = "M124 140 C114 168 110 196 116 222 C122 246 138 258 160 258 L232 258 C258 258 274 240 274 212 C274 186 258 168 236 168 L206 168 C192 168 184 150 186 124 L140 110 Z";
 export const NECK_PATH = "M124 140 C114 168 110 196 116 222 L206 222 C192 168 184 150 186 124 L140 110 Z";
@@ -48,12 +54,17 @@ export function Tail({ up, sw }: { up?: boolean; sw: number }) {
   );
 }
 
-export function Legs({ sw }: { sw: number }) {
+/** Each leg's upper band, as [x, y]: the trim edges these, so they are shared. */
+const LEG_BANDS = [[208, 262], [238, 258], [128, 262], [160, 266]] as const;
+
+export function Legs({ sw, trim, trimFill = z.trim }: { sw: number; trim?: boolean; trimFill?: string }) {
   const legs = [[208, 226, 80], [238, 222, 84], [128, 226, 80], [160, 230, 76]] as const;
   const hooves = [[208, 290, 262, 276], [238, 290, 258, 272], [128, 290, 262, 276], [160, 290, 266, 280]] as const;
   return (
     <G>
       {legs.map(([x, y, h]) => <Rect key={x} x={x} y={y} width={26} height={h} rx={13} fill={z.hide} stroke={z.ink} strokeWidth={3.5 * sw} />)}
+      {/* gold stripe trim: a volt edge behind each upper leg band, under the band itself */}
+      {trim ? LEG_BANDS.map(([x, y]) => <Rect key={`trim-${x}`} x={x - 2} y={y - 3} width={30} height={13} rx={6.5} fill={trimFill} stroke={z.ink} strokeWidth={1.75 * sw} />) : null}
       <G fill={z.ink}>
         {hooves.map(([x, hoofY, s1, s2]) => (
           <G key={x}>
@@ -65,6 +76,16 @@ export function Legs({ sw }: { sw: number }) {
       </G>
     </G>
   );
+}
+
+/**
+ * Gold stripe trim: a thin volt line riding the barrel's outline, from the withers round
+ * to the belly. The Zebra only draws this (and the leg edging above) when the zebra is
+ * Done, so it can never be mistaken for stripes that were not earned.
+ */
+export const TRIM_PATH = "M206 168 L236 168 C258 168 274 186 274 212 C274 240 258 258 232 258 L160 258";
+export function TrimLine({ sw, fill = z.trim }: { sw: number; fill?: string }) {
+  return <Path d={TRIM_PATH} stroke={fill} strokeWidth={2.1 * sw} fill="none" strokeLinecap="round" />;
 }
 
 export function Mane({ sw }: { sw: number }) {

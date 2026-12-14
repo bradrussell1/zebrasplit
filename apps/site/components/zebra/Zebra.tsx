@@ -12,7 +12,7 @@ import { outfitLayers, stripeLayout, zebraLabel, ZEBRA_STRIPE } from "@bunktab/c
 import { zebra as z } from "@bunktab/theme";
 import { createElement, useId, useMemo, type CSSProperties, type ReactNode } from "react";
 import { useReducedMotion } from "@/lib/motion";
-import { BLINKING, bodyFill, BODY_PATH, BUST_VIEWBOX, ears, eyes, FULL_VIEWBOX, head, legs, mane, MOODS, NECK_PATH, neckStripes, outline, shadow, sparkles, strokeScale, sweatDrop, TAIL_ROOT, tail, tuft, zs, type SvgNode } from "./geometry";
+import { BLINKING, bodyFill, BODY_PATH, BUST_VIEWBOX, ears, eyes, FULL_VIEWBOX, head, legs, mane, MOODS, NECK_PATH, neckStripes, outline, shadow, sparkles, strokeScale, sweatDrop, TAIL_ROOT, tail, trimLine, tuft, zs, type SvgNode } from "./geometry";
 import { OUTFIT_LAYERS, type OutfitNode } from "./outfits.generated";
 import s from "./zebra.module.css";
 
@@ -100,6 +100,8 @@ export function Zebra({ variant = "full", mood = "hi", members = 6, done = 0, st
   };
   const worn = (order: number) => look.filter((l) => l.drawOrder === order).map(wears);
   const overEyes = look.filter((l) => l.drawOrder >= 3);
+  // gold stripe trim: drawn from the zebra's own stripes, and only on a zebra that is Done
+  const trimmed = !bust && allIn && look.some((l) => l.layer === "trim");
 
   return (
     <span
@@ -120,10 +122,12 @@ export function Zebra({ variant = "full", mood = "hi", members = 6, done = 0, st
             <clipPath id={neckClip}><path d={NECK_PATH} /></clipPath>
           </defs>
           {!bust ? render(shadow()) : null}
+          {/* a cape hangs behind the body and the tail */}
+          {worn(0)}
           {!bust ? (
             <g className={cx(swishes && s.swish)} style={{ transformOrigin: `${TAIL_ROOT.x - vb.x}px ${TAIL_ROOT.y - vb.y}px` }}>{render(tail(up, sw))}</g>
           ) : null}
-          {!bust ? render(legs(sw)) : null}
+          {!bust ? render(legs(sw, trimmed)) : null}
           {render(mane(sw))}
           {render(bodyFill(bust))}
           {!bust ? (
@@ -142,6 +146,7 @@ export function Zebra({ variant = "full", mood = "hi", members = 6, done = 0, st
           {bust ? render(neckStripes(true, sw)) : <g clipPath={`url(#${bodyClip})`}>{render(neckStripes(false, sw))}</g>}
           {worn(1)}
           {render(outline(bust, sw))}
+          {trimmed ? render(trimLine(sw)) : null}
           {worn(2)}
           {ears(mood, sw).map((ear, i) => <g key={i} transform={ear.transform}>{render(ear.nodes)}</g>)}
           {render(head(mood, sw))}

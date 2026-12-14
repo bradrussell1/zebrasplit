@@ -79,6 +79,7 @@ export const color = {
   success: palette.volt,         // success is volt + ink, never green
 
   scrim: 'rgba(29,26,23,0.28)',      // behind sheets and the expense sheet (ink at 28%)
+  scrimStrong: 'rgba(29,26,23,0.5)', // behind the unlock overlay (ink at 50%)
   glassOnInk: 'rgba(255,255,255,0.18)', // the moving stripes on an ink button
   stripeOn: palette.ink,
   stripeOff: palette.ghost,
@@ -101,6 +102,8 @@ export const zebra = {
   sparklePink: palette.pink,
   heart: palette.pink,
   star: palette.volt,
+  trim: palette.volt,       // gold stripe trim: the edging a Done zebra can wear
+  silhouette: palette.dashed, // an item drawn as one flat shape: a milestone still locked
 } as const;
 
 export const fonts = {
@@ -141,6 +144,10 @@ export const type = {
   micro:      { fontFamily: fonts.extrabold, fontSize: 11, lineHeight: 14 },                       // night column heads, tiny counts
   overline:   { fontFamily: fonts.extrabold, fontSize: 13, lineHeight: 16, letterSpacing: 1.04, textTransform: 'uppercase' as const },
   receipt:    { fontFamily: fonts.mono,      fontSize: 12, lineHeight: 18 },
+  chip:       { fontFamily: fonts.extrabold, fontSize: 10, lineHeight: 13 },                       // wardrobe chips ("Earned | first trip")
+  unlockTitle: { fontFamily: fonts.black,    fontSize: 36, lineHeight: 40, letterSpacing: -1.26 }, // "Congrats!" on the unlock overlay (−0.035em)
+  unlockBody: { fontFamily: fonts.regular,   fontSize: 18, lineHeight: 24 },                       // "You've unlocked …"
+  unlockBodyStrong: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 24 },                      // the item name inside that line
 } as const;
 
 /** 4-pt based spacing. 6 and 10 exist as half steps for tight inline gaps only. */
@@ -157,6 +164,8 @@ export const layout = {
   bottomCtaPadding: 30,  // below the bottom CTA, above the home indicator
   listGap: 10,           // between stacked cards
   minTapTarget: 44,
+  // the unlock overlay's card: 24 from each screen edge, padded 28 / 24 / 22
+  unlockCard: { margin: 24, paddingTop: 28, paddingSide: 24, paddingBottom: 22, gap: 6, bodyGap: 14 },
 } as const;
 
 /** Radii. Nothing in the product has a sharp corner. */
@@ -171,6 +180,8 @@ export const radius = {
   cardL: 28,     // marketing-site cards (homepage v2 board)
   band: 36,      // marketing-site bands (problem, receipts, pay, free, final CTA) and scene panels
   bubble: { tl: 16, tr: 16, br: 16, bl: 4 }, // speech bubble (boop)
+  overlay: 32,   // the unlock overlay's card
+  chipTile: 18,  // wardrobe tiles that carry a chip (drop 2 board)
 } as const;
 
 /** Elevation. Soft, warm, never grey. Shadow color is always ink. */
@@ -185,6 +196,8 @@ export const shadow = {
   phone:    { shadowColor: palette.ink, shadowOffset: { width: 0, height: 30 }, shadowOpacity: 0.18, shadowRadius: 30, elevation: 6 },
   receipt:  { shadowColor: palette.ink, shadowOffset: { width: 0, height: 16 }, shadowOpacity: 0.12, shadowRadius: 20, elevation: 4 },
   cardSoft: { shadowColor: palette.ink, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.06, shadowRadius: 9, elevation: 2 },
+  // the large soft shadow: a card floating over a scrim (the unlock overlay)
+  overlay:  { shadowColor: palette.ink, shadowOffset: { width: 0, height: 30 }, shadowOpacity: 0.25, shadowRadius: 30, elevation: 12 },
 } as const;
 
 export const size = {
@@ -201,6 +214,10 @@ export const size = {
   meterStripe: { width: 8, height: 22, gap: 5, angleDeg: 10 },
   nightCell: { width: 34, height: 56, stripeW: 16, stripeH: 46, angleDeg: 7 },
   toggle: { width: 52, height: 32, knob: 26 },
+  // the unlock overlay: a 160 volt disc with a 4 ink ring, the zebra standing in it
+  unlock: { stage: 176, disc: 160, ring: 4, zebraBust: 150, zebraFull: 132, cta: 52, later: 44, sparkle: 22, sparkles: { pink: { left: 4, top: 18 }, volt: { left: 150, top: 4 } } },
+  // wardrobe chips: 10/800 text, 2 by 7 padding, 1.5 outline on the seasonal one
+  chip: { paddingV: 2, paddingH: 7, outline: 1.5, lock: 9, gap: 3 },
 } as const;
 
 /** Motion. Durations in ms; easings as cubic-bezier control points for Reanimated's Easing.bezier. */
@@ -242,6 +259,15 @@ export const motion = {
   herdHop: { period: 1300, bezier: [0.3, 0.7, 0.3, 1], peak1: -16, peak2: -9, tiltDeg: 6 },
   roam: { minPeriod: 5500, maxPeriod: 9400, stagger: 120 },
   outfitBump: { duration: 150, scale: 1.03 },
+  // The unlock overlay (Unlock-Overlay board): scrim fades, card pops with an overshoot, the
+  // zebra hops once, 12 confetti bars fall once, the two sparkles twinkle. All off under Reduce Motion.
+  unlock: {
+    scrimIn: 200,
+    pop: { duration: 420, bezier: [0.3, 1.5, 0.5, 1], from: 0.82, over: 1.04 },
+    hop: { delay: 300, duration: 1100, peak1: -14, peak2: -6, tilt1: -4, tilt2: 3 },
+    confetti: { duration: 1600, delay: 150, pieces: 12, bezier: [0.2, 0.7, 0.3, 1], fall: 260, bar: { width: 8, height: 20, radius: 4 } },
+    twinkle: { period: 1400, minScale: 0.6, offset: 500 },
+  },
 } as const;
 
 /**

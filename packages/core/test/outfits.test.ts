@@ -5,36 +5,44 @@ import {
   OUTFIT_SLOTS,
 } from "../src/outfits";
 
+/** The 33 items the app launched with. Drop 2 has its own file: wardrobe-drop2.test.ts. */
+const LAUNCH = COSMETICS.filter((c) => c.drop === 1);
+
 describe("the launch wardrobe", () => {
   it("is the 33 decided items in three slots", () => {
-    expect(COSMETICS).toHaveLength(33);
-    expect(cosmeticsForSlot("head")).toHaveLength(13);
-    expect(cosmeticsForSlot("faceneck")).toHaveLength(9);
-    expect(cosmeticsForSlot("body")).toHaveLength(11);
+    expect(LAUNCH).toHaveLength(33);
+    expect(LAUNCH.filter((c) => c.slot === "head")).toHaveLength(13);
+    expect(LAUNCH.filter((c) => c.slot === "faceneck")).toHaveLength(9);
+    expect(LAUNCH.filter((c) => c.slot === "body")).toHaveLength(11);
+    expect(cosmeticsForSlot("head").length).toBeGreaterThanOrEqual(13);
   });
 
   it("is 6 free, 2 earned, 23 paid and 2 pack-only (B3)", () => {
-    const by = (s: string) => COSMETICS.filter((c) => c.status === s).length;
+    const by = (s: string) => LAUNCH.filter((c) => c.status === s).length;
     expect(by("free")).toBe(6);
     expect(by("earned")).toBe(2);
     expect(by("paid")).toBe(23);
     expect(by("pack")).toBe(2);
-    expect(by("free") + by("earned") + by("paid") + by("pack")).toBe(COSMETICS.length);
+    expect(by("free") + by("earned") + by("paid") + by("pack")).toBe(LAUNCH.length);
   });
 
-  it("prices every paid item at 0.99 and every pack at 2.99", () => {
+  it("prices every paid item at 0.99 and every launch pack at 2.99", () => {
     for (const c of COSMETICS) expect(c.price).toBe(c.status === "paid" ? "0.99" : null);
-    for (const p of PACKS) expect(p.price).toBe("2.99");
+    for (const p of PACKS.filter((x) => x.id !== "rainbow")) expect(p.price).toBe("2.99");
   });
 
   it("never gives an earned item a price: you earn it or get it in a pack", () => {
     for (const c of COSMETICS.filter((c) => c.status === "earned")) expect(c.price).toBeNull();
   });
 
-  it("has the two earn rules pointing at real items", () => {
-    expect(Object.keys(EARN_RULES).sort()).toEqual(["first_trip", "trips_5"]);
-    expect(cosmeticForEarnRule("first_trip")?.name).toBe("Yellow cap");
-    expect(cosmeticForEarnRule("trips_5")?.name).toBe("Party hat");
+  it("has the two launch earn rules pointing at the items they always promised", () => {
+    // the rule ids became the milestone ids in drop 2; the items they grant did not move
+    expect(LAUNCH.filter((c) => c.earnRule).map((c) => c.earnRule).sort()).toEqual(["first_trip_settled", "trips_settled_5"]);
+    expect(cosmeticForEarnRule("first_trip_settled")?.id).toBe("cap");
+    expect(cosmeticForEarnRule("first_trip_settled")?.name).toBe("Yellow cap");
+    expect(cosmeticForEarnRule("trips_settled_5")?.id).toBe("party");
+    expect(cosmeticForEarnRule("trips_settled_5")?.name).toBe("Party hat");
+    for (const id of Object.values(EARN_RULES)) expect(cosmeticById(id)?.status).toBe("earned");
   });
 
   it("earns nothing from gifting, which ships after launch", () => {
@@ -68,8 +76,8 @@ describe("the launch wardrobe", () => {
     }
   });
 
-  it("has three packs whose items all exist and agree about belonging", () => {
-    expect(PACKS).toHaveLength(3);
+  it("has four packs whose items all exist and agree about belonging", () => {
+    expect(PACKS.map((p) => p.id)).toEqual(["bachelorette", "jersey", "hat", "rainbow"]);
     for (const p of PACKS) {
       for (const id of p.items) {
         const c = cosmeticById(id);
@@ -95,9 +103,10 @@ describe("the launch wardrobe", () => {
     const crossovers = COSMETICS
       .filter((c) => (c.slot === "faceneck") !== (c.layer === "face" || c.layer === "throat"))
       .map((c) => `${c.id}:${c.layer}`);
-    // the sash is a face-and-neck item drawn on the torso so it goes over any top;
-    // the scarf is a body item drawn at the throat
-    expect(crossovers.sort()).toEqual(["sash:torso", "scarf:throat"]);
+    // the sash is a face-and-neck item drawn on the torso so it goes over any top; the
+    // megaphone is slung the same way, in front of the body; the scarf is a body item
+    // drawn at the throat
+    expect(crossovers.sort()).toEqual(["megaphone:front", "sash:torso", "scarf:throat"]);
   });
 
   it("clips exactly the torso items", () => {

@@ -5,14 +5,17 @@
     "faceneck": "one item (glasses OR chain OR lei OR sash, never two)",
     "body": "one item"
   },
-  "draw_order": "body fill/stripes -> torso items (clipped to body or bust neck) -> body outline -> skirt -> head+mood -> hood (hoodie only) -> throat items -> face items -> head items (skipped while hoodie is worn)",
+  "draw_order": "back items (cape) -> tail -> legs -> body fill/stripes -> torso items (clipped to body or bust neck) -> body outline -> skirt and front items (megaphone, apron loop, cape clasp) -> head+mood -> hood (hoodie only) -> throat items -> face items -> head items (skipped while hoodie is worn)",
   "rules": [
     "hoodie hides the head slot item while worn",
     "lens tint max 55% so the eyes (mood) read",
     "torso items cover the chest only; striped barrel stays visible",
     "mood extras draw above outfits",
     "outline stroke scales with size",
-    "jersey pack team colors are outfit-only and never reuse chart palette tokens"
+    "jersey pack team colors are outfit-only and never reuse chart palette tokens",
+    "gold stripe trim draws only on a zebra that is Done; before Done it draws nothing",
+    "a cape hangs behind the body and the tail; tops still cover the chest only",
+    "monocle and snorkel lenses are tinted under 20%"
   ],
   "items": [
     {
@@ -36,8 +39,9 @@
       "clip": null,
       "hides_head_slot": false,
       "status": "earned",
-      "price_or_rule": "first_trip: complete your first trip or group expense",
-      "in_packs": []
+      "price_or_rule": "first_trip_settled: complete your first trip or group expense",
+      "in_packs": [],
+      "earn_chip": "first trip"
     },
     {
       "id": "flatbrim",
@@ -110,8 +114,9 @@
       "clip": null,
       "hides_head_slot": false,
       "status": "earned",
-      "price_or_rule": "trips_5: complete five trips or group expenses",
-      "in_packs": []
+      "price_or_rule": "trips_settled_5: complete five trips or group expenses",
+      "in_packs": [],
+      "earn_chip": "5 trips"
     },
     {
       "id": "cap_blue",
@@ -432,6 +437,466 @@
       "in_packs": [
         "jersey"
       ]
+    },
+    {
+      "id": "halo",
+      "name": "Halo",
+      "slot": "head",
+      "layer": "head",
+      "draw_order": 6,
+      "clip": null,
+      "hides_head_slot": false,
+      "status": "earned",
+      "price_or_rule": "quick_pay_streak_3: The user pays within a day on 3 trips in a row.",
+      "in_packs": [],
+      "drop": 2,
+      "earn_chip": "fast payer"
+    },
+    {
+      "id": "sleep_mask",
+      "name": "Sleep mask",
+      "slot": "head",
+      "layer": "head",
+      "draw_order": 6,
+      "clip": null,
+      "hides_head_slot": false,
+      "status": "earned",
+      "price_or_rule": "first_nights_split: The user splits a stay by nights.",
+      "in_packs": [],
+      "drop": 2,
+      "earn_chip": "nights"
+    },
+    {
+      "id": "rainbow_beanie",
+      "name": "Rainbow beanie",
+      "slot": "head",
+      "layer": "head",
+      "draw_order": 6,
+      "clip": null,
+      "hides_head_slot": false,
+      "status": "paid",
+      "price_or_rule": "0.99",
+      "in_packs": [
+        "rainbow"
+      ],
+      "drop": 2
+    },
+    {
+      "id": "chef_hat",
+      "name": "Chef hat",
+      "slot": "head",
+      "layer": "head",
+      "draw_order": 6,
+      "clip": null,
+      "hides_head_slot": false,
+      "status": "paid",
+      "price_or_rule": "0.99",
+      "in_packs": [],
+      "drop": 2
+    },
+    {
+      "id": "bucket_hat",
+      "name": "Bucket hat",
+      "slot": "head",
+      "layer": "head",
+      "draw_order": 6,
+      "clip": null,
+      "hides_head_slot": false,
+      "status": "paid",
+      "price_or_rule": "0.99",
+      "in_packs": [],
+      "drop": 2
+    },
+    {
+      "id": "cowboy_hat",
+      "name": "Cowboy hat",
+      "slot": "head",
+      "layer": "head",
+      "draw_order": 6,
+      "clip": null,
+      "hides_head_slot": false,
+      "status": "paid",
+      "price_or_rule": "0.99",
+      "in_packs": [],
+      "drop": 2
+    },
+    {
+      "id": "propeller_cap",
+      "name": "Propeller cap",
+      "slot": "head",
+      "layer": "head",
+      "draw_order": 6,
+      "clip": null,
+      "hides_head_slot": false,
+      "status": "earned",
+      "price_or_rule": "trips_settled_10: 10 settled trips.",
+      "in_packs": [],
+      "drop": 2,
+      "earn_chip": "10 trips"
+    },
+    {
+      "id": "flower_crown",
+      "name": "Flower crown",
+      "slot": "head",
+      "layer": "head",
+      "draw_order": 6,
+      "clip": null,
+      "hides_head_slot": false,
+      "status": "paid",
+      "price_or_rule": "0.99",
+      "in_packs": [
+        "bachelorette"
+      ],
+      "drop": 2
+    },
+    {
+      "id": "holiday_hat",
+      "name": "Holiday hat",
+      "slot": "head",
+      "layer": "head",
+      "draw_order": 6,
+      "clip": null,
+      "hides_head_slot": false,
+      "status": "paid",
+      "price_or_rule": "0.99",
+      "in_packs": [],
+      "drop": 2,
+      "season": "winter"
+    },
+    {
+      "id": "beret",
+      "name": "Beret",
+      "slot": "head",
+      "layer": "head",
+      "draw_order": 6,
+      "clip": null,
+      "hides_head_slot": false,
+      "status": "paid",
+      "price_or_rule": "0.99",
+      "in_packs": [],
+      "drop": 2
+    },
+    {
+      "id": "visor",
+      "name": "Visor",
+      "slot": "head",
+      "layer": "head",
+      "draw_order": 6,
+      "clip": null,
+      "hides_head_slot": false,
+      "status": "paid",
+      "price_or_rule": "0.99",
+      "in_packs": [],
+      "drop": 2
+    },
+    {
+      "id": "lightning_pin",
+      "name": "Lightning pin",
+      "slot": "faceneck",
+      "layer": "throat",
+      "draw_order": 4,
+      "clip": null,
+      "hides_head_slot": false,
+      "status": "earned",
+      "price_or_rule": "first_quick_pay: The user pays their share within 24 hours of close-out.",
+      "in_packs": [],
+      "drop": 2,
+      "earn_chip": "quick pay"
+    },
+    {
+      "id": "receipt_scarf",
+      "name": "Receipt scarf",
+      "slot": "faceneck",
+      "layer": "throat",
+      "draw_order": 4,
+      "clip": null,
+      "hides_head_slot": false,
+      "status": "earned",
+      "price_or_rule": "first_receipt_scan: The user saves an expense that came from a receipt scan.",
+      "in_packs": [],
+      "drop": 2,
+      "earn_chip": "1st scan"
+    },
+    {
+      "id": "starter_bandana",
+      "name": "Starter bandana",
+      "slot": "faceneck",
+      "layer": "throat",
+      "draw_order": 4,
+      "clip": null,
+      "hides_head_slot": false,
+      "status": "earned",
+      "price_or_rule": "first_dazzle: The user starts or joins their first dazzle.",
+      "in_packs": [],
+      "drop": 2,
+      "earn_chip": "1st dazzle"
+    },
+    {
+      "id": "bell_collar",
+      "name": "Bell collar",
+      "slot": "faceneck",
+      "layer": "throat",
+      "draw_order": 4,
+      "clip": null,
+      "hides_head_slot": false,
+      "status": "earned",
+      "price_or_rule": "friends_joined_3: 3 different friends join dazzles the user started and actually take part.",
+      "in_packs": [],
+      "drop": 2,
+      "earn_chip": "3 friends"
+    },
+    {
+      "id": "passport_pouch",
+      "name": "Passport pouch",
+      "slot": "faceneck",
+      "layer": "throat",
+      "draw_order": 4,
+      "clip": null,
+      "hides_head_slot": false,
+      "status": "earned",
+      "price_or_rule": "first_foreign_currency: The user logs an expense in a second currency.",
+      "in_packs": [],
+      "drop": 2,
+      "earn_chip": "currency"
+    },
+    {
+      "id": "lantern",
+      "name": "Lantern",
+      "slot": "faceneck",
+      "layer": "throat",
+      "draw_order": 4,
+      "clip": null,
+      "hides_head_slot": false,
+      "status": "earned",
+      "price_or_rule": "first_offline_expense: The user logs an expense while offline and it syncs later.",
+      "in_packs": [],
+      "drop": 2,
+      "earn_chip": "offline"
+    },
+    {
+      "id": "megaphone",
+      "name": "Megaphone",
+      "slot": "faceneck",
+      "layer": "front",
+      "draw_order": 2,
+      "clip": null,
+      "hides_head_slot": false,
+      "status": "earned",
+      "price_or_rule": "recruiter: Someone who first joined Zebrasplit through one of the user's dazzles starts a dazzle of their own.",
+      "in_packs": [],
+      "drop": 2,
+      "earn_chip": "recruiter"
+    },
+    {
+      "id": "monocle",
+      "name": "Monocle",
+      "slot": "faceneck",
+      "layer": "face",
+      "draw_order": 5,
+      "clip": null,
+      "hides_head_slot": false,
+      "status": "earned",
+      "price_or_rule": "itemized_splits_10: The user splits 10 receipts by item.",
+      "in_packs": [],
+      "drop": 2,
+      "earn_chip": "10 by item"
+    },
+    {
+      "id": "stopwatch",
+      "name": "Stopwatch",
+      "slot": "faceneck",
+      "layer": "throat",
+      "draw_order": 4,
+      "clip": null,
+      "hides_head_slot": false,
+      "status": "earned",
+      "price_or_rule": "first_in: The user is the first on a trip to tap Done.",
+      "in_packs": [],
+      "drop": 2,
+      "earn_chip": "first in"
+    },
+    {
+      "id": "medal",
+      "name": "Medal",
+      "slot": "faceneck",
+      "layer": "throat",
+      "draw_order": 4,
+      "clip": null,
+      "hides_head_slot": false,
+      "status": "earned",
+      "price_or_rule": "herd_paid_48h: Everyone on a trip pays within 48 hours of close-out.",
+      "in_packs": [],
+      "drop": 2,
+      "earn_chip": "herd paid"
+    },
+    {
+      "id": "bow_tie",
+      "name": "Bow tie",
+      "slot": "faceneck",
+      "layer": "throat",
+      "draw_order": 4,
+      "clip": null,
+      "hides_head_slot": false,
+      "status": "paid",
+      "price_or_rule": "0.99",
+      "in_packs": [],
+      "drop": 2
+    },
+    {
+      "id": "snorkel_mask",
+      "name": "Snorkel mask",
+      "slot": "faceneck",
+      "layer": "face",
+      "draw_order": 5,
+      "clip": null,
+      "hides_head_slot": false,
+      "status": "paid",
+      "price_or_rule": "0.99",
+      "in_packs": [],
+      "drop": 2,
+      "season": "summer"
+    },
+    {
+      "id": "camera",
+      "name": "Camera",
+      "slot": "faceneck",
+      "layer": "throat",
+      "draw_order": 4,
+      "clip": null,
+      "hides_head_slot": false,
+      "status": "paid",
+      "price_or_rule": "0.99",
+      "in_packs": [],
+      "drop": 2
+    },
+    {
+      "id": "gold_stripe_trim",
+      "name": "Gold stripe trim",
+      "slot": "body",
+      "layer": "trim",
+      "draw_order": 1,
+      "clip": null,
+      "hides_head_slot": false,
+      "status": "earned",
+      "price_or_rule": "first_done: The user taps Done on any trip for the first time.",
+      "in_packs": [],
+      "drop": 2,
+      "earn_chip": "first Done"
+    },
+    {
+      "id": "track_suit",
+      "name": "Track suit",
+      "slot": "body",
+      "layer": "torso",
+      "draw_order": 1,
+      "clip": "body",
+      "hides_head_slot": false,
+      "status": "paid",
+      "price_or_rule": "0.99",
+      "in_packs": [],
+      "drop": 2
+    },
+    {
+      "id": "rainbow_jersey",
+      "name": "Rainbow jersey",
+      "slot": "body",
+      "layer": "torso",
+      "draw_order": 1,
+      "clip": "body",
+      "hides_head_slot": false,
+      "status": "paid",
+      "price_or_rule": "0.99",
+      "in_packs": [
+        "rainbow"
+      ],
+      "drop": 2
+    },
+    {
+      "id": "hawaiian_shirt",
+      "name": "Hawaiian shirt",
+      "slot": "body",
+      "layer": "torso",
+      "draw_order": 1,
+      "clip": "body",
+      "hides_head_slot": false,
+      "status": "paid",
+      "price_or_rule": "0.99",
+      "in_packs": [],
+      "drop": 2,
+      "season": "summer"
+    },
+    {
+      "id": "puffer_vest",
+      "name": "Puffer vest",
+      "slot": "body",
+      "layer": "torso",
+      "draw_order": 1,
+      "clip": "body",
+      "hides_head_slot": false,
+      "status": "paid",
+      "price_or_rule": "0.99",
+      "in_packs": [],
+      "drop": 2
+    },
+    {
+      "id": "life_vest",
+      "name": "Life vest",
+      "slot": "body",
+      "layer": "torso",
+      "draw_order": 1,
+      "clip": "body",
+      "hides_head_slot": false,
+      "status": "paid",
+      "price_or_rule": "0.99",
+      "in_packs": [],
+      "drop": 2
+    },
+    {
+      "id": "holiday_sweater",
+      "name": "Holiday sweater",
+      "slot": "body",
+      "layer": "torso",
+      "draw_order": 1,
+      "clip": "body",
+      "hides_head_slot": false,
+      "status": "paid",
+      "price_or_rule": "0.99",
+      "in_packs": [],
+      "drop": 2,
+      "season": "winter"
+    },
+    {
+      "id": "apron",
+      "name": "Apron",
+      "slot": "body",
+      "layer": "torso",
+      "draw_order": 1,
+      "clip": "body",
+      "hides_head_slot": false,
+      "status": "paid",
+      "price_or_rule": "0.99",
+      "in_packs": [],
+      "drop": 2,
+      "extra_layers": [
+        "front"
+      ]
+    },
+    {
+      "id": "cape",
+      "name": "Cape",
+      "slot": "body",
+      "layer": "back",
+      "draw_order": 0,
+      "clip": null,
+      "hides_head_slot": false,
+      "status": "earned",
+      "price_or_rule": "trips_settled_25: 25 settled trips.",
+      "in_packs": [],
+      "drop": 2,
+      "extra_layers": [
+        "front"
+      ],
+      "earn_chip": "25 trips"
     }
   ],
   "packs": {
@@ -441,7 +906,8 @@
       "items": [
         "sash",
         "skirt",
-        "tiara"
+        "tiara",
+        "flower_crown"
       ]
     },
     "jersey": {
@@ -463,6 +929,14 @@
         "cap_purple",
         "cap_red"
       ]
+    },
+    "rainbow": {
+      "name": "Rainbow pack",
+      "price": "1.49",
+      "items": [
+        "rainbow_beanie",
+        "rainbow_jersey"
+      ]
     }
   },
   "team_colors": {
@@ -472,9 +946,46 @@
     "purple": "#7A4DFF",
     "red": "#F0443A"
   },
-  "pricing": "Every individual paid item $0.99; every pack $2.99. Pack-only items carry no individual price. Serve from config (cosmetics table), never hard-code.",
+  "pricing": "Every individual paid item $0.99. Packs: Bachelorette, Jersey and Hat $2.99, Rainbow $1.49. Pack-only items carry no individual price. Serve from config (cosmetics table), never hard-code.",
   "earn_rules": {
-    "first_trip": "cap",
-    "trips_5": "party"
+    "first_trip_settled": "cap",
+    "trips_settled_5": "party",
+    "quick_pay_streak_3": "halo",
+    "first_nights_split": "sleep_mask",
+    "trips_settled_10": "propeller_cap",
+    "first_quick_pay": "lightning_pin",
+    "first_receipt_scan": "receipt_scarf",
+    "first_dazzle": "starter_bandana",
+    "friends_joined_3": "bell_collar",
+    "first_foreign_currency": "passport_pouch",
+    "first_offline_expense": "lantern",
+    "recruiter": "megaphone",
+    "itemized_splits_10": "monocle",
+    "first_in": "stopwatch",
+    "herd_paid_48h": "medal",
+    "first_done": "gold_stripe_trim",
+    "trips_settled_25": "cape"
+  },
+  "seasons": {
+    "summer": {
+      "name": "Summer drop",
+      "back": "Back next summer",
+      "starts": "06-01",
+      "ends": "08-31",
+      "items": [
+        "hawaiian_shirt",
+        "snorkel_mask"
+      ]
+    },
+    "winter": {
+      "name": "Winter drop",
+      "back": "Back next winter",
+      "starts": "12-01",
+      "ends": "01-15",
+      "items": [
+        "holiday_hat",
+        "holiday_sweater"
+      ]
+    }
   }
 }
