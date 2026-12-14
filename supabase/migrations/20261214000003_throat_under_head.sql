@@ -1,0 +1,12 @@
+-- ---------------------------------------------------------------------------
+-- Neck items tuck under the head.
+--
+-- Anything worn at the throat (a chain, a lei, a scarf, a camera on its strap) goes
+-- round the neck, so it is painted before the head and passes behind the muzzle.
+-- It used to be painted after the head, and its left side cut across the face.
+--
+-- The app draws from its own copy of the catalogue, so this changes nothing a
+-- person sees; it keeps the table saying what the app does. `throat` now shares
+-- depth 2 with the skirt and the front layer, under the head, above the body.
+-- ---------------------------------------------------------------------------
+update public.cosmetics set draw_order = 2 where layer = 'throat' and draw_order is distinct from 2;

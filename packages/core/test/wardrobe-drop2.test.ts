@@ -286,13 +286,23 @@ describe("the database seed says what the manifest says", () => {
     const unq = (s: string) => (s === "null" ? null : s.replace(/'/g, ""));
     for (const r of rows) {
       const c = cosmeticById(r[1]!)!;
+      // neck items were seeded at depth 4, over the head; 20261214000003 moved them under it
+      const seededOrder = c.layer === "throat" ? 4 : c.drawOrder;
       expect([r[2], r[3], r[4], Number(r[5]), r[6] === "true", r[7] === "true", r[8]], c.id)
-        .toEqual([c.slot, c.name, c.layer, c.drawOrder, c.clipped, c.hidesHeadSlot, c.status]);
+        .toEqual([c.slot, c.name, c.layer, seededOrder, c.clipped, c.hidesHeadSlot, c.status]);
       expect(unq(r[9]!), `${c.id} price`).toBe(c.price);
       expect(unq(r[10]!), `${c.id} rule`).toBe(c.earnRule);
       expect(unq(r[11]!), `${c.id} product`).toBe(c.status === "paid" ? `com.zebrasplit.cosmetic.${c.id}` : null);
       expect(unq(r[12]!), `${c.id} season`).toBe(c.season);
     }
+  });
+
+  it("moves every neck item to the depth the app paints it at", () => {
+    const fix = read("supabase/migrations/20261214000003_throat_under_head.sql");
+    const throat = COSMETICS.filter((c) => c.layer === "throat");
+    expect(throat).toHaveLength(13);
+    expect(new Set(throat.map((c) => c.drawOrder))).toEqual(new Set([2]));
+    expect(fix).toMatch(/update public\.cosmetics set draw_order = 2 where layer = 'throat'/);
   });
 
   it("seeds the Rainbow pack and adds the flower crown to Bachelorette", () => {
