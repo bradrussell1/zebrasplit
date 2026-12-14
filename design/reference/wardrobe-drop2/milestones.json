@@ -1,0 +1,206 @@
+{
+ "version": 2,
+ "definitions": {
+  "qualifying_settled_trip": "A trip counts toward any trip ladder only if: >= 2 members with accounts; >= 1 expense with amount > 0; everyone tapped Done; close-out happened; every resulting payment is paid; and close_out_at is at least 1 hour after the trip was created. Tunable in remote config.",
+  "no_dollar_triggers": "No milestone ever depends on how much money is spent or owed. Amount > 0 above is only an anti-empty-trip guard.",
+  "never_sold": "An earned item can never be bought, gifted, or unlocked any other way."
+ },
+ "states": {
+  "locked": "Nothing achieved yet. Shown on the milestone screen as a silhouette of the item plus its trigger copy.",
+  "in_progress": "Countable milestones only (targets > 1): show n / target. Single-step milestones go straight from locked to achieved.",
+  "achieved": "Server has written the user_milestones row AND granted the item into inventory in ONE transaction. Item is owned from this moment.",
+  "announced": "The client has shown the unlock overlay and acknowledged it (announced_at set). Never show the overlay twice for the same milestone."
+ },
+ "milestones": [
+  {
+   "id": "first_expense",
+   "group": "first_trip",
+   "reward_item": null,
+   "target": 1,
+   "status": "existing",
+   "trigger": "The user saves their first expense.",
+   "success": "expenses where created_by = user, not deleted, count >= 1.",
+   "notes": "Already live. Keep its current reward exactly as built; only register it in the milestone engine if it is not already there."
+  },
+  {
+   "id": "first_dazzle",
+   "group": "first_trip",
+   "reward_item": "starter_bandana",
+   "target": 1,
+   "status": "new",
+   "trigger": "The user starts or joins their first dazzle.",
+   "success": "trip_members where user_id = user, count >= 1 (created OR joined, so invitees get an early win too).",
+   "notes": "Grant on the membership insert, not on app open."
+  },
+  {
+   "id": "first_receipt_scan",
+   "group": "first_trip",
+   "reward_item": "receipt_scarf",
+   "target": 1,
+   "status": "new",
+   "trigger": "The user saves an expense that came from a receipt scan.",
+   "success": "expenses where created_by = user AND source = receipt_scan AND saved (not discarded), count >= 1.",
+   "notes": "A scan that is abandoned before save does not count."
+  },
+  {
+   "id": "first_done",
+   "group": "first_trip",
+   "reward_item": "gold_stripe_trim",
+   "target": 1,
+   "status": "new",
+   "trigger": "The user taps Done on any trip for the first time.",
+   "success": "first time trip_members.done flips false -> true for this user.",
+   "notes": "Keep the item even if they later undo Done or a late expense clears it."
+  },
+  {
+   "id": "first_trip_settled",
+   "group": "loyalty",
+   "reward_item": "yellow_cap",
+   "target": 1,
+   "status": "existing",
+   "trigger": "The user finishes their first trip (settled up).",
+   "success": "qualifying settled trips (see definitions) where user is a member, count >= 1.",
+   "notes": "Already live as \"settle up or finish trip\". Keep as built; align it to the shared qualifying-trip definition if it differs, and list any difference in the report."
+  },
+  {
+   "id": "trips_settled_5",
+   "group": "loyalty",
+   "reward_item": "party_hat",
+   "target": 5,
+   "status": "existing",
+   "trigger": "5 settled trips.",
+   "success": "qualifying settled trips count >= 5.",
+   "notes": "Already live. Keep as built."
+  },
+  {
+   "id": "trips_settled_10",
+   "group": "loyalty",
+   "reward_item": "propeller_cap",
+   "target": 10,
+   "status": "new",
+   "trigger": "10 settled trips.",
+   "success": "qualifying settled trips count >= 10.",
+   "notes": "Show progress n/10 after 5 is earned."
+  },
+  {
+   "id": "trips_settled_25",
+   "group": "loyalty",
+   "reward_item": "cape",
+   "target": 25,
+   "status": "new",
+   "trigger": "25 settled trips.",
+   "success": "qualifying settled trips count >= 25.",
+   "notes": "Show progress n/25 after 10 is earned."
+  },
+  {
+   "id": "first_gift_sent",
+   "group": "herd",
+   "reward_item": "tiara",
+   "target": 1,
+   "status": "existing",
+   "trigger": "The user sends their first gift.",
+   "success": "gift purchases where sender = user, completed, count >= 1.",
+   "notes": "Already live. Keep as built."
+  },
+  {
+   "id": "friends_joined_3",
+   "group": "herd",
+   "reward_item": "bell_collar",
+   "target": 3,
+   "status": "new",
+   "trigger": "3 different friends join dazzles the user started and actually take part.",
+   "success": "COUNT DISTINCT member user_ids (excluding the user) across trips where trips.created_by = user, where that member has >= 1 expense on that trip OR has tapped Done there. Lifetime, >= 3.",
+   "notes": "Invites sent never count, only people who join and take part (protects SMS compliance and stops spam)."
+  },
+  {
+   "id": "recruiter",
+   "group": "herd",
+   "reward_item": "megaphone",
+   "target": 1,
+   "status": "new",
+   "trigger": "Someone who first joined Zebrasplit through one of the user's dazzles starts a dazzle of their own.",
+   "success": "EXISTS a user F whose first-ever trip_membership was on a trip created_by = user, AND F later created a trip that has >= 2 members.",
+   "notes": "Needs first_trip_id (or acquisition trip) stored on the profile at sign-up; add it if missing and backfill from earliest membership."
+  },
+  {
+   "id": "herd_paid_48h",
+   "group": "herd",
+   "reward_item": "medal",
+   "target": 1,
+   "status": "new",
+   "trigger": "Everyone on a trip pays within 48 hours of close-out.",
+   "success": "a qualifying trip with >= 3 members where every payment is paid AND max(paid_at) - close_out_at <= 48h.",
+   "notes": "Awarded to EVERY member of that trip, payers and payees alike."
+  },
+  {
+   "id": "itemized_splits_10",
+   "group": "mastery",
+   "reward_item": "monocle",
+   "target": 10,
+   "status": "new",
+   "trigger": "The user splits 10 receipts by item.",
+   "success": "expenses where created_by = user AND split_method = by_item, saved, count >= 10.",
+   "notes": "Show progress n/10."
+  },
+  {
+   "id": "first_nights_split",
+   "group": "mastery",
+   "reward_item": "sleep_mask",
+   "target": 1,
+   "status": "new",
+   "trigger": "The user splits a stay by nights.",
+   "success": "expenses where created_by = user AND split_method = by_nights, saved, count >= 1.",
+   "notes": ""
+  },
+  {
+   "id": "first_foreign_currency",
+   "group": "mastery",
+   "reward_item": "passport_pouch",
+   "target": 1,
+   "status": "new",
+   "trigger": "The user logs an expense in a second currency.",
+   "success": "expenses where created_by = user AND currency != trip.settle_currency, saved, count >= 1.",
+   "notes": ""
+  },
+  {
+   "id": "first_offline_expense",
+   "group": "mastery",
+   "reward_item": "lantern",
+   "target": 1,
+   "status": "new",
+   "trigger": "The user logs an expense while offline and it syncs later.",
+   "success": "an expense created_by = user with created_offline = true (client flag) AND server_received_at - client_created_at >= 60s.",
+   "notes": "If the client does not send created_offline yet, add it to the offline queue payload."
+  },
+  {
+   "id": "first_in",
+   "group": "settling",
+   "reward_item": "stopwatch",
+   "target": 1,
+   "status": "new",
+   "trigger": "The user is the first on a trip to tap Done.",
+   "success": "on a trip with >= 3 members that later reaches all-done, the user has the earliest done_at.",
+   "notes": "Grant when the trip reaches all-done, not at the moment they tap."
+  },
+  {
+   "id": "first_quick_pay",
+   "group": "settling",
+   "reward_item": "lightning_pin",
+   "target": 1,
+   "status": "new",
+   "trigger": "The user pays their share within 24 hours of close-out.",
+   "success": "a payment where payer = user, status = paid, paid_at - trip.close_out_at <= 24h.",
+   "notes": "Paid in Venmo, Cash App, PayPal or \"Paid another way\" all count; use the recorded paid_at."
+  },
+  {
+   "id": "quick_pay_streak_3",
+   "group": "settling",
+   "reward_item": "halo",
+   "target": 3,
+   "status": "new",
+   "trigger": "The user pays within a day on 3 trips in a row.",
+   "success": "over the user's qualifying settled trips ordered by close_out_at, considering only trips where they owed money: the last 3 were all paid within 24h.",
+   "notes": "Trips where the user owed nothing are skipped: they neither count nor break the streak. A late payment resets the streak to 0."
+  }
+ ]
+}

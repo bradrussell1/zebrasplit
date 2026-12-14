@@ -1,0 +1,975 @@
+{
+ "version": 2,
+ "separator_rule": "Chip labels use \" | \" as the separator, never \"·\".",
+ "items": [
+  {
+   "id": "pink_beanie",
+   "name": "Pink beanie",
+   "drop": 1,
+   "slot": "head",
+   "art": "bust",
+   "unlock": {
+    "type": "free"
+   },
+   "chip": "Free",
+   "status": "existing"
+  },
+  {
+   "id": "joker_hat",
+   "name": "Joker hat",
+   "drop": 1,
+   "slot": "head",
+   "art": "bust",
+   "unlock": {
+    "type": "free"
+   },
+   "chip": "Free",
+   "status": "existing"
+  },
+  {
+   "id": "yellow_cap",
+   "name": "Yellow cap",
+   "drop": 1,
+   "slot": "head",
+   "art": "bust",
+   "unlock": {
+    "type": "earned",
+    "milestone": "first_trip_settled"
+   },
+   "chip": "Earned | first trip",
+   "status": "existing"
+  },
+  {
+   "id": "party_hat",
+   "name": "Party hat",
+   "drop": 1,
+   "slot": "head",
+   "art": "bust",
+   "unlock": {
+    "type": "earned",
+    "milestone": "trips_settled_5"
+   },
+   "chip": "Earned | 5 trips",
+   "status": "existing"
+  },
+  {
+   "id": "tiara",
+   "name": "Tiara",
+   "drop": 1,
+   "slot": "head",
+   "art": "bust",
+   "unlock": {
+    "type": "earned",
+    "milestone": "first_gift_sent"
+   },
+   "chip": "Earned | first gift",
+   "status": "existing"
+  },
+  {
+   "id": "crown",
+   "name": "Crown",
+   "drop": 1,
+   "slot": "head",
+   "art": "bust",
+   "unlock": {
+    "type": "single",
+    "price_usd": 0.99
+   },
+   "chip": "$0.99",
+   "status": "existing"
+  },
+  {
+   "id": "viking_helmet",
+   "name": "Viking helmet",
+   "drop": 1,
+   "slot": "head",
+   "art": "bust",
+   "unlock": {
+    "type": "single",
+    "price_usd": 0.99
+   },
+   "chip": "$0.99",
+   "status": "existing"
+  },
+  {
+   "id": "flat_brim_hat",
+   "name": "Flat brim hat",
+   "drop": 1,
+   "slot": "head",
+   "art": "bust",
+   "unlock": {
+    "type": "single",
+    "price_usd": 0.99
+   },
+   "chip": "$0.99",
+   "status": "existing"
+  },
+  {
+   "id": "mohawk",
+   "name": "Mohawk",
+   "drop": 1,
+   "slot": "head",
+   "art": "bust",
+   "unlock": {
+    "type": "single",
+    "price_usd": 0.99
+   },
+   "chip": "$0.99",
+   "status": "existing"
+  },
+  {
+   "id": "blue_cap",
+   "name": "Blue cap",
+   "drop": 1,
+   "slot": "head",
+   "art": "bust",
+   "unlock": {
+    "type": "pack",
+    "pack": "jersey",
+    "also_single_usd": 0.99
+   },
+   "chip": "Jersey pack",
+   "status": "existing"
+  },
+  {
+   "id": "green_cap",
+   "name": "Green cap",
+   "drop": 1,
+   "slot": "head",
+   "art": "bust",
+   "unlock": {
+    "type": "pack",
+    "pack": "jersey",
+    "also_single_usd": 0.99
+   },
+   "chip": "Jersey pack",
+   "status": "existing"
+  },
+  {
+   "id": "purple_cap",
+   "name": "Purple cap",
+   "drop": 1,
+   "slot": "head",
+   "art": "bust",
+   "unlock": {
+    "type": "pack",
+    "pack": "jersey",
+    "also_single_usd": 0.99
+   },
+   "chip": "Jersey pack",
+   "status": "existing"
+  },
+  {
+   "id": "red_cap",
+   "name": "Red cap",
+   "drop": 1,
+   "slot": "head",
+   "art": "bust",
+   "unlock": {
+    "type": "pack",
+    "pack": "jersey",
+    "also_single_usd": 0.99
+   },
+   "chip": "Jersey pack",
+   "status": "existing"
+  },
+  {
+   "id": "glasses",
+   "name": "Glasses",
+   "drop": 1,
+   "slot": "face_neck",
+   "art": "bust",
+   "unlock": {
+    "type": "free"
+   },
+   "chip": "Free",
+   "status": "existing"
+  },
+  {
+   "id": "sunglasses",
+   "name": "Sunglasses",
+   "drop": 1,
+   "slot": "face_neck",
+   "art": "bust",
+   "unlock": {
+    "type": "free"
+   },
+   "chip": "Free",
+   "status": "existing"
+  },
+  {
+   "id": "spectacles",
+   "name": "Spectacles",
+   "drop": 1,
+   "slot": "face_neck",
+   "art": "bust",
+   "unlock": {
+    "type": "single",
+    "price_usd": 0.99
+   },
+   "chip": "$0.99",
+   "status": "existing"
+  },
+  {
+   "id": "star_shades",
+   "name": "Star shades",
+   "drop": 1,
+   "slot": "face_neck",
+   "art": "bust",
+   "unlock": {
+    "type": "single",
+    "price_usd": 0.99
+   },
+   "chip": "$0.99",
+   "status": "existing"
+  },
+  {
+   "id": "heart_shades",
+   "name": "Heart shades",
+   "drop": 1,
+   "slot": "face_neck",
+   "art": "bust",
+   "unlock": {
+    "type": "single",
+    "price_usd": 0.99
+   },
+   "chip": "$0.99",
+   "status": "existing"
+  },
+  {
+   "id": "ski_goggles",
+   "name": "Ski goggles",
+   "drop": 1,
+   "slot": "face_neck",
+   "art": "bust",
+   "unlock": {
+    "type": "single",
+    "price_usd": 0.99
+   },
+   "chip": "$0.99",
+   "status": "existing"
+  },
+  {
+   "id": "gold_chain",
+   "name": "Gold chain",
+   "drop": 1,
+   "slot": "face_neck",
+   "art": "bust",
+   "unlock": {
+    "type": "single",
+    "price_usd": 0.99
+   },
+   "chip": "$0.99",
+   "status": "existing"
+  },
+  {
+   "id": "lei",
+   "name": "Lei",
+   "drop": 1,
+   "slot": "face_neck",
+   "art": "bust",
+   "unlock": {
+    "type": "single",
+    "price_usd": 0.99
+   },
+   "chip": "$0.99",
+   "status": "existing"
+  },
+  {
+   "id": "bride_sash",
+   "name": "Bride sash",
+   "drop": 1,
+   "slot": "face_neck",
+   "art": "full",
+   "unlock": {
+    "type": "pack",
+    "pack": "bachelorette",
+    "also_single_usd": 0.99
+   },
+   "chip": "Bachelorette pack",
+   "status": "existing"
+  },
+  {
+   "id": "zebra_tee",
+   "name": "Zebra tee",
+   "drop": 1,
+   "slot": "body",
+   "art": "full",
+   "unlock": {
+    "type": "free"
+   },
+   "chip": "Free",
+   "status": "existing"
+  },
+  {
+   "id": "scarf",
+   "name": "Scarf",
+   "drop": 1,
+   "slot": "body",
+   "art": "bust",
+   "unlock": {
+    "type": "free"
+   },
+   "chip": "Free",
+   "status": "existing"
+  },
+  {
+   "id": "hoodie",
+   "name": "Hoodie",
+   "drop": 1,
+   "slot": "body",
+   "art": "full",
+   "unlock": {
+    "type": "single",
+    "price_usd": 0.99
+   },
+   "chip": "$0.99",
+   "status": "existing"
+  },
+  {
+   "id": "flannel",
+   "name": "Flannel",
+   "drop": 1,
+   "slot": "body",
+   "art": "full",
+   "unlock": {
+    "type": "single",
+    "price_usd": 0.99
+   },
+   "chip": "$0.99",
+   "status": "existing"
+  },
+  {
+   "id": "suit_and_tie",
+   "name": "Suit and tie",
+   "drop": 1,
+   "slot": "body",
+   "art": "full",
+   "unlock": {
+    "type": "single",
+    "price_usd": 0.99
+   },
+   "chip": "$0.99",
+   "status": "existing"
+  },
+  {
+   "id": "jersey",
+   "name": "Jersey",
+   "drop": 1,
+   "slot": "body",
+   "art": "full",
+   "unlock": {
+    "type": "single",
+    "price_usd": 0.99
+   },
+   "chip": "$0.99",
+   "status": "existing"
+  },
+  {
+   "id": "skirt",
+   "name": "Skirt",
+   "drop": 1,
+   "slot": "body",
+   "art": "full",
+   "unlock": {
+    "type": "pack",
+    "pack": "bachelorette",
+    "also_single_usd": 0.99
+   },
+   "chip": "Bachelorette pack",
+   "status": "existing"
+  },
+  {
+   "id": "blue_jersey",
+   "name": "Blue jersey",
+   "drop": 1,
+   "slot": "body",
+   "art": "full",
+   "unlock": {
+    "type": "pack",
+    "pack": "jersey",
+    "also_single_usd": 0.99
+   },
+   "chip": "Jersey pack",
+   "status": "existing"
+  },
+  {
+   "id": "green_jersey",
+   "name": "Green jersey",
+   "drop": 1,
+   "slot": "body",
+   "art": "full",
+   "unlock": {
+    "type": "pack",
+    "pack": "jersey",
+    "also_single_usd": 0.99
+   },
+   "chip": "Jersey pack",
+   "status": "existing"
+  },
+  {
+   "id": "purple_jersey",
+   "name": "Purple jersey",
+   "drop": 1,
+   "slot": "body",
+   "art": "full",
+   "unlock": {
+    "type": "pack",
+    "pack": "jersey",
+    "also_single_usd": 0.99
+   },
+   "chip": "Jersey pack",
+   "status": "existing"
+  },
+  {
+   "id": "red_jersey",
+   "name": "Red jersey",
+   "drop": 1,
+   "slot": "body",
+   "art": "full",
+   "unlock": {
+    "type": "pack",
+    "pack": "jersey",
+    "also_single_usd": 0.99
+   },
+   "chip": "Jersey pack",
+   "status": "existing"
+  },
+  {
+   "id": "halo",
+   "name": "Halo",
+   "drop": 2,
+   "slot": "head",
+   "art": "bust",
+   "unlock": {
+    "type": "earned",
+    "milestone": "quick_pay_streak_3"
+   },
+   "chip": "Earned | fast payer",
+   "status": "new",
+   "reference_svg": "reference/art/halo.svg",
+   "notes": "Head slot. Floats above the ears; never touches them."
+  },
+  {
+   "id": "sleep_mask",
+   "name": "Sleep mask",
+   "drop": 2,
+   "slot": "head",
+   "art": "bust",
+   "unlock": {
+    "type": "earned",
+    "milestone": "first_nights_split"
+   },
+   "chip": "Earned | nights",
+   "status": "new",
+   "reference_svg": "reference/art/sleep_mask.svg",
+   "notes": "Head slot. Worn pushed up on the forehead so the eyes and mood always read."
+  },
+  {
+   "id": "rainbow_beanie",
+   "name": "Rainbow beanie",
+   "drop": 2,
+   "slot": "head",
+   "art": "bust",
+   "unlock": {
+    "type": "pack",
+    "pack": "rainbow",
+    "also_single_usd": 0.99
+   },
+   "chip": "Rainbow pack",
+   "status": "new",
+   "reference_svg": "reference/art/rainbow_beanie.svg",
+   "notes": "Uses only the four Jersey pack team colors plus volt and pink."
+  },
+  {
+   "id": "chef_hat",
+   "name": "Chef hat",
+   "drop": 2,
+   "slot": "head",
+   "art": "bust",
+   "unlock": {
+    "type": "single",
+    "price_usd": 0.99
+   },
+   "chip": "$0.99",
+   "status": "new",
+   "reference_svg": "reference/art/chef_hat.svg",
+   "notes": ""
+  },
+  {
+   "id": "bucket_hat",
+   "name": "Bucket hat",
+   "drop": 2,
+   "slot": "head",
+   "art": "bust",
+   "unlock": {
+    "type": "single",
+    "price_usd": 0.99
+   },
+   "chip": "$0.99",
+   "status": "new",
+   "reference_svg": "reference/art/bucket_hat.svg",
+   "notes": ""
+  },
+  {
+   "id": "cowboy_hat",
+   "name": "Cowboy hat",
+   "drop": 2,
+   "slot": "head",
+   "art": "bust",
+   "unlock": {
+    "type": "single",
+    "price_usd": 0.99
+   },
+   "chip": "$0.99",
+   "status": "new",
+   "reference_svg": "reference/art/cowboy_hat.svg",
+   "notes": ""
+  },
+  {
+   "id": "propeller_cap",
+   "name": "Propeller cap",
+   "drop": 2,
+   "slot": "head",
+   "art": "bust",
+   "unlock": {
+    "type": "earned",
+    "milestone": "trips_settled_10"
+   },
+   "chip": "Earned | 10 trips",
+   "status": "new",
+   "reference_svg": "reference/art/propeller_cap.svg",
+   "notes": ""
+  },
+  {
+   "id": "flower_crown",
+   "name": "Flower crown",
+   "drop": 2,
+   "slot": "head",
+   "art": "bust",
+   "unlock": {
+    "type": "pack",
+    "pack": "bachelorette",
+    "also_single_usd": 0.99
+   },
+   "chip": "Bachelorette pack",
+   "status": "new",
+   "reference_svg": "reference/art/flower_crown.svg",
+   "notes": ""
+  },
+  {
+   "id": "holiday_hat",
+   "name": "Holiday hat",
+   "drop": 2,
+   "slot": "head",
+   "art": "bust",
+   "unlock": {
+    "type": "seasonal",
+    "season": "winter",
+    "price_usd": 0.99
+   },
+   "chip": "Winter drop",
+   "status": "new",
+   "reference_svg": "reference/art/holiday_hat.svg",
+   "notes": "Pink, not red, to stay in palette."
+  },
+  {
+   "id": "beret",
+   "name": "Beret",
+   "drop": 2,
+   "slot": "head",
+   "art": "bust",
+   "unlock": {
+    "type": "single",
+    "price_usd": 0.99
+   },
+   "chip": "$0.99",
+   "status": "new",
+   "reference_svg": "reference/art/beret.svg",
+   "notes": ""
+  },
+  {
+   "id": "visor",
+   "name": "Visor",
+   "drop": 2,
+   "slot": "head",
+   "art": "bust",
+   "unlock": {
+    "type": "single",
+    "price_usd": 0.99
+   },
+   "chip": "$0.99",
+   "status": "new",
+   "reference_svg": "reference/art/visor.svg",
+   "notes": ""
+  },
+  {
+   "id": "lightning_pin",
+   "name": "Lightning pin",
+   "drop": 2,
+   "slot": "face_neck",
+   "art": "bust",
+   "unlock": {
+    "type": "earned",
+    "milestone": "first_quick_pay"
+   },
+   "chip": "Earned | quick pay",
+   "status": "new",
+   "reference_svg": "reference/art/lightning_pin.svg",
+   "notes": ""
+  },
+  {
+   "id": "receipt_scarf",
+   "name": "Receipt scarf",
+   "drop": 2,
+   "slot": "face_neck",
+   "art": "bust",
+   "unlock": {
+    "type": "earned",
+    "milestone": "first_receipt_scan"
+   },
+   "chip": "Earned | 1st scan",
+   "status": "new",
+   "reference_svg": "reference/art/receipt_scarf.svg",
+   "notes": ""
+  },
+  {
+   "id": "starter_bandana",
+   "name": "Starter bandana",
+   "drop": 2,
+   "slot": "face_neck",
+   "art": "bust",
+   "unlock": {
+    "type": "earned",
+    "milestone": "first_dazzle"
+   },
+   "chip": "Earned | 1st dazzle",
+   "status": "new",
+   "reference_svg": "reference/art/starter_bandana.svg",
+   "notes": ""
+  },
+  {
+   "id": "bell_collar",
+   "name": "Bell collar",
+   "drop": 2,
+   "slot": "face_neck",
+   "art": "bust",
+   "unlock": {
+    "type": "earned",
+    "milestone": "friends_joined_3"
+   },
+   "chip": "Earned | 3 friends",
+   "status": "new",
+   "reference_svg": "reference/art/bell_collar.svg",
+   "notes": ""
+  },
+  {
+   "id": "passport_pouch",
+   "name": "Passport pouch",
+   "drop": 2,
+   "slot": "face_neck",
+   "art": "bust",
+   "unlock": {
+    "type": "earned",
+    "milestone": "first_foreign_currency"
+   },
+   "chip": "Earned | currency",
+   "status": "new",
+   "reference_svg": "reference/art/passport_pouch.svg",
+   "notes": ""
+  },
+  {
+   "id": "lantern",
+   "name": "Lantern",
+   "drop": 2,
+   "slot": "face_neck",
+   "art": "bust",
+   "unlock": {
+    "type": "earned",
+    "milestone": "first_offline_expense"
+   },
+   "chip": "Earned | offline",
+   "status": "new",
+   "reference_svg": "reference/art/lantern.svg",
+   "notes": ""
+  },
+  {
+   "id": "megaphone",
+   "name": "Megaphone",
+   "drop": 2,
+   "slot": "face_neck",
+   "art": "full",
+   "unlock": {
+    "type": "earned",
+    "milestone": "recruiter"
+   },
+   "chip": "Earned | recruiter",
+   "status": "new",
+   "reference_svg": "reference/art/megaphone.svg",
+   "notes": "Face & neck slot, drawn on the full body (like the bride sash): strap from the neck, megaphone at the chest. Shows on full-body renders; on bust renders show only the strap at the neck."
+  },
+  {
+   "id": "monocle",
+   "name": "Monocle",
+   "drop": 2,
+   "slot": "face_neck",
+   "art": "bust",
+   "unlock": {
+    "type": "earned",
+    "milestone": "itemized_splits_10"
+   },
+   "chip": "Earned | 10 by item",
+   "status": "new",
+   "reference_svg": "reference/art/monocle.svg",
+   "notes": "Lens tint under 20%; mood eyes must read through it."
+  },
+  {
+   "id": "stopwatch",
+   "name": "Stopwatch",
+   "drop": 2,
+   "slot": "face_neck",
+   "art": "bust",
+   "unlock": {
+    "type": "earned",
+    "milestone": "first_in"
+   },
+   "chip": "Earned | first in",
+   "status": "new",
+   "reference_svg": "reference/art/stopwatch.svg",
+   "notes": ""
+  },
+  {
+   "id": "medal",
+   "name": "Medal",
+   "drop": 2,
+   "slot": "face_neck",
+   "art": "bust",
+   "unlock": {
+    "type": "earned",
+    "milestone": "herd_paid_48h"
+   },
+   "chip": "Earned | herd paid",
+   "status": "new",
+   "reference_svg": "reference/art/medal.svg",
+   "notes": ""
+  },
+  {
+   "id": "bow_tie",
+   "name": "Bow tie",
+   "drop": 2,
+   "slot": "face_neck",
+   "art": "bust",
+   "unlock": {
+    "type": "single",
+    "price_usd": 0.99
+   },
+   "chip": "$0.99",
+   "status": "new",
+   "reference_svg": "reference/art/bow_tie.svg",
+   "notes": ""
+  },
+  {
+   "id": "snorkel_mask",
+   "name": "Snorkel mask",
+   "drop": 2,
+   "slot": "face_neck",
+   "art": "bust",
+   "unlock": {
+    "type": "seasonal",
+    "season": "summer",
+    "price_usd": 0.99
+   },
+   "chip": "Summer drop",
+   "status": "new",
+   "reference_svg": "reference/art/snorkel_mask.svg",
+   "notes": "Lens tint under 20%; tube on the right side, rises past the ear."
+  },
+  {
+   "id": "camera",
+   "name": "Camera",
+   "drop": 2,
+   "slot": "face_neck",
+   "art": "bust",
+   "unlock": {
+    "type": "single",
+    "price_usd": 0.99
+   },
+   "chip": "$0.99",
+   "status": "new",
+   "reference_svg": "reference/art/camera.svg",
+   "notes": ""
+  },
+  {
+   "id": "gold_stripe_trim",
+   "name": "Gold stripe trim",
+   "drop": 2,
+   "slot": "body",
+   "art": "full",
+   "unlock": {
+    "type": "earned",
+    "milestone": "first_done"
+   },
+   "chip": "Earned | first Done",
+   "status": "new",
+   "reference_svg": "reference/art/gold_stripe_trim.svg",
+   "notes": "Body slot. Draws ONLY around earned (ink) stripes and leg bands, plus a thin volt line on the barrel outline. When the zebra is not Done, nothing of it renders, so it can never fake Done status. Stacks with no top; it is the body item."
+  },
+  {
+   "id": "track_suit",
+   "name": "Track suit",
+   "drop": 2,
+   "slot": "body",
+   "art": "full",
+   "unlock": {
+    "type": "single",
+    "price_usd": 0.99
+   },
+   "chip": "$0.99",
+   "status": "new",
+   "reference_svg": "reference/art/track_suit.svg",
+   "notes": ""
+  },
+  {
+   "id": "rainbow_jersey",
+   "name": "Rainbow jersey",
+   "drop": 2,
+   "slot": "body",
+   "art": "full",
+   "unlock": {
+    "type": "pack",
+    "pack": "rainbow",
+    "also_single_usd": 0.99
+   },
+   "chip": "Rainbow pack",
+   "status": "new",
+   "reference_svg": "reference/art/rainbow_jersey.svg",
+   "notes": "Uses only the four Jersey pack team colors plus volt and pink."
+  },
+  {
+   "id": "hawaiian_shirt",
+   "name": "Hawaiian shirt",
+   "drop": 2,
+   "slot": "body",
+   "art": "full",
+   "unlock": {
+    "type": "seasonal",
+    "season": "summer",
+    "price_usd": 0.99
+   },
+   "chip": "Summer drop",
+   "status": "new",
+   "reference_svg": "reference/art/hawaiian_shirt.svg",
+   "notes": ""
+  },
+  {
+   "id": "puffer_vest",
+   "name": "Puffer vest",
+   "drop": 2,
+   "slot": "body",
+   "art": "full",
+   "unlock": {
+    "type": "single",
+    "price_usd": 0.99
+   },
+   "chip": "$0.99",
+   "status": "new",
+   "reference_svg": "reference/art/puffer_vest.svg",
+   "notes": ""
+  },
+  {
+   "id": "life_vest",
+   "name": "Life vest",
+   "drop": 2,
+   "slot": "body",
+   "art": "full",
+   "unlock": {
+    "type": "single",
+    "price_usd": 0.99
+   },
+   "chip": "$0.99",
+   "status": "new",
+   "reference_svg": "reference/art/life_vest.svg",
+   "notes": ""
+  },
+  {
+   "id": "holiday_sweater",
+   "name": "Holiday sweater",
+   "drop": 2,
+   "slot": "body",
+   "art": "full",
+   "unlock": {
+    "type": "seasonal",
+    "season": "winter",
+    "price_usd": 0.99
+   },
+   "chip": "Winter drop",
+   "status": "new",
+   "reference_svg": "reference/art/holiday_sweater.svg",
+   "notes": ""
+  },
+  {
+   "id": "apron",
+   "name": "Apron",
+   "drop": 2,
+   "slot": "body",
+   "art": "full",
+   "unlock": {
+    "type": "single",
+    "price_usd": 0.99
+   },
+   "chip": "$0.99",
+   "status": "new",
+   "reference_svg": "reference/art/apron.svg",
+   "notes": ""
+  },
+  {
+   "id": "cape",
+   "name": "Cape",
+   "drop": 2,
+   "slot": "body",
+   "art": "full",
+   "unlock": {
+    "type": "earned",
+    "milestone": "trips_settled_25"
+   },
+   "chip": "Earned | 25 trips",
+   "status": "new",
+   "reference_svg": "reference/art/cape.svg",
+   "notes": "Body slot. Drawn BEHIND the body and tail so the striped barrel stays visible; volt clasp at the neck."
+  }
+ ],
+ "packs": {
+  "jersey": {
+   "name": "Jersey pack",
+   "price_usd": 2.99,
+   "note": "Existing. Jersey and cap in blue, green, purple or red."
+  },
+  "bachelorette": {
+   "name": "Bachelorette pack",
+   "price_usd": 2.99,
+   "note": "Existing. Adds the flower crown in drop 2; price stays $2.99. OPEN: the launch board lists the tiara in this pack but tags it Earned | first gift. Do not change the tiara until Apollo decides."
+  },
+  "rainbow": {
+   "name": "Rainbow pack",
+   "price_usd": 1.49,
+   "note": "New. Rainbow beanie and rainbow jersey."
+  }
+ },
+ "seasons": {
+  "summer": {
+   "window": "Jun 1 to Aug 31 (US)",
+   "items": [
+    "hawaiian_shirt",
+    "snorkel_mask"
+   ]
+  },
+  "winter": {
+   "window": "Dec 1 to Jan 15 (US)",
+   "items": [
+    "holiday_hat",
+    "holiday_sweater"
+   ]
+  },
+  "note": "Purchasable only while the drop is live; owners keep them forever. Windows are remote config, not hard-coded."
+ }
+}
